@@ -1,0 +1,9 @@
+{
+  "name": "stackova-screenshot-tools",
+  "private": true,
+  "description": "Development-only Playwright capture and WebP optimization; not used by the website.",
+  "devDependencies": {
+    "playwright": "^1.58.0",
+    "sharp": "^0.34.0"
+  }
+}

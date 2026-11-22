@@ -1,0 +1,5 @@
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+@keyframes enter{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+@keyframes portrait-enter{from{opacity:0}to{opacity:1}}
+.floating-brand{animation:float 6s ease-in-out infinite}.developer-badge{animation:float 5.5s ease-in-out infinite}.design-badge{animation:float 6.5s ease-in-out 1s infinite}.hero-copy{animation:enter .55s ease-out both}.founder{animation:portrait-enter .6s ease-out both}.will-reveal{opacity:0;transform:translateY(16px);transition:opacity .55s ease,transform .55s ease}.will-reveal.is-visible{opacity:1;transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}.will-reveal{opacity:1;transform:none}}

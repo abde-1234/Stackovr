@@ -1,0 +1,11 @@
+Generated with the built-in Imagegen tool. Original user assets were preserved.
+
+FOUNDER — assets/images/founder.png
+Reference: Image ChatGPT 21 oct. 2026, 17_27_27-1.png
+Prompt:
+Use case: identity-preserve. Asset type: Stackova agency website founder portrait. Edit target: the attached real founder portrait. Preserve this exact person's facial identity, skin tone, short hair, beard, natural skin texture and recognizable facial proportions. Create a photorealistic waist-up professional portrait in his crisp white shirt, with arms crossed naturally, slight three-quarter body angle, face toward camera, confident relaxed expression. Add black rectangular eyeglass frames with transparent lenses (eyes clearly visible). Fully include head, shoulders, both elbows and crossed forearms. Soft studio lighting. Isolated on genuine transparent background, no text, badges or scenery. Do not beautify or change facial identity.
+
+WORKSPACE — assets/images/workspace.png and optimized assets/images/workspace.jpg
+Reference: Logo technologique Stackova en couches.png
+Prompt:
+Use case: product-mockup. Create a premium realistic studio photograph for the Stackova website, landscape 3:2 composition. Input image is the exact Stackova brand identity reference: faithfully display its blue and navy layered S logo and Stackova wordmark. An elegant open silver laptop in three-quarter view on a very pale blue-white desk, a black smartphone standing leaning against its left edge, a small green plant in white pot behind left, white mug to right. Laptop screen shows a minimal white Stackova website with the provided logo and blue abstract waves along bottom. Phone screen shows the layered S on electric blue. Clean professional soft studio light and subtle contact shadows, bright nearly white #F7FAFF seamless background. No people, no overlay text, no unrelated brands. Devices large and centered, full laptop in frame.

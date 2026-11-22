@@ -1,0 +1,47 @@
+[
+  {
+    "id": "juff",
+    "name": "Juff Coffee",
+    "url": "https://juff-coffee-ma.vercel.app/",
+    "category": "portfolio.category.cafe",
+    "screenshot": "public/images/projects/juff-coffee.webp",
+    "imageWidth": 790,
+    "imageHeight": 349
+  },
+  {
+    "id": "embera",
+    "name": "Embera QR Menu",
+    "url": "https://embera-qr-menu.vercel.app/",
+    "category": "portfolio.category.restaurant",
+    "screenshot": "public/images/projects/embera-qr-menu.webp",
+    "imageWidth": 789,
+    "imageHeight": 349
+  },
+  {
+    "id": "smart",
+    "name": "Smart QR Menu",
+    "url": "https://smart-qr-menu-sandy.vercel.app/",
+    "category": "portfolio.category.cafe",
+    "screenshot": "public/images/projects/smart-qr-menu.webp",
+    "imageWidth": 790,
+    "imageHeight": 313
+  },
+  {
+    "id": "azuria",
+    "name": "Azuria QR Menu",
+    "url": "https://azuria-qr-menu.vercel.app/",
+    "category": "portfolio.category.website",
+    "screenshot": "public/images/projects/azuria-qr-menu.webp",
+    "imageWidth": 789,
+    "imageHeight": 313
+  },
+  {
+    "id": "crispyo",
+    "name": "Crispyo Digital Menu",
+    "url": "https://crispyo-menu-digitahhl.vercel.app/",
+    "category": "portfolio.category.food",
+    "screenshot": "public/images/projects/crispyo-menu.webp",
+    "imageWidth": 1440,
+    "imageHeight": 286
+  }
+]
