@@ -1,0 +1,58 @@
+[
+  {
+    "id": "demo-1",
+    "published": false,
+    "isDemo": true,
+    "verified": false,
+    "initials": "01",
+    "avatar": null,
+    "authorKey": "testimonials.demo.1.author",
+    "businessKey": null,
+    "categoryKey": "portfolio.category.medical",
+    "rating": 5,
+    "date": null,
+    "quoteKey": "testimonials.demo.1.quote"
+  },
+  {
+    "id": "demo-2",
+    "published": false,
+    "isDemo": true,
+    "verified": false,
+    "initials": "02",
+    "avatar": null,
+    "authorKey": "testimonials.demo.2.author",
+    "businessKey": null,
+    "categoryKey": "portfolio.category.digitalMenu",
+    "rating": 5,
+    "date": null,
+    "quoteKey": "testimonials.demo.2.quote"
+  },
+  {
+    "id": "demo-3",
+    "published": false,
+    "isDemo": true,
+    "verified": false,
+    "initials": "03",
+    "avatar": null,
+    "authorKey": "testimonials.demo.3.author",
+    "businessKey": null,
+    "categoryKey": "portfolio.category.realEstate",
+    "rating": 5,
+    "date": null,
+    "quoteKey": "testimonials.demo.3.quote"
+  },
+  {
+    "id": "demo-4",
+    "published": false,
+    "isDemo": true,
+    "verified": false,
+    "initials": "04",
+    "avatar": null,
+    "authorKey": "testimonials.demo.4.author",
+    "businessKey": null,
+    "categoryKey": "service.business",
+    "rating": 5,
+    "date": null,
+    "quoteKey": "testimonials.demo.4.quote"
+  }
+]

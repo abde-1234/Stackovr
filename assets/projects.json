@@ -1,9 +1,53 @@
 [
   {
+    "id": "dental-clinic",
+    "name": "Cabinet Dentaire",
+    "titleKey": "project.dental-clinic.title",
+    "url": "https://dental-clinic-zgi2.vercel.app/",
+    "category": "portfolio.category.medical",
+    "filters": [
+      "landing-pages",
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/dental-clinic.webp",
+    "imageWidth": 1440,
+    "imageHeight": 900
+  },
+  {
+    "id": "sana-dor",
+    "name": "SANA D’OR Café & Restaurant",
+    "titleKey": "project.sana-dor.title",
+    "url": "https://sana-dor-digital-menu.vercel.app/",
+    "category": "portfolio.category.digitalMenu",
+    "filters": [
+      "digital-menus"
+    ],
+    "screenshot": "public/images/portfolio/sana-dor.webp",
+    "imageWidth": 1440,
+    "imageHeight": 900
+  },
+  {
+    "id": "atlas-prestige",
+    "name": "Atlas Prestige Immo",
+    "titleKey": "project.atlas-prestige.title",
+    "url": "https://atlas-prestige-immo-xch.vercel.app/",
+    "category": "portfolio.category.realEstate",
+    "filters": [
+      "real-estate",
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/atlas-prestige.webp",
+    "imageWidth": 1440,
+    "imageHeight": 900
+  },
+  {
     "id": "juff",
     "name": "Juff Coffee",
     "url": "https://juff-coffee-ma.vercel.app/",
     "category": "portfolio.category.cafe",
+    "filters": [
+      "digital-menus"
+    ],
     "screenshot": "public/images/projects/juff-coffee.webp",
     "imageWidth": 790,
     "imageHeight": 349
@@ -13,6 +57,9 @@
     "name": "Embera QR Menu",
     "url": "https://embera-qr-menu.vercel.app/",
     "category": "portfolio.category.restaurant",
+    "filters": [
+      "digital-menus"
+    ],
     "screenshot": "public/images/projects/embera-qr-menu.webp",
     "imageWidth": 789,
     "imageHeight": 349
@@ -22,6 +69,9 @@
     "name": "Smart QR Menu",
     "url": "https://smart-qr-menu-sandy.vercel.app/",
     "category": "portfolio.category.cafe",
+    "filters": [
+      "digital-menus"
+    ],
     "screenshot": "public/images/projects/smart-qr-menu.webp",
     "imageWidth": 790,
     "imageHeight": 313
@@ -31,6 +81,10 @@
     "name": "Azuria QR Menu",
     "url": "https://azuria-qr-menu.vercel.app/",
     "category": "portfolio.category.website",
+    "filters": [
+      "digital-menus",
+      "websites"
+    ],
     "screenshot": "public/images/projects/azuria-qr-menu.webp",
     "imageWidth": 789,
     "imageHeight": 313
@@ -40,6 +94,9 @@
     "name": "Crispyo Digital Menu",
     "url": "https://crispyo-menu-digitahhl.vercel.app/",
     "category": "portfolio.category.food",
+    "filters": [
+      "digital-menus"
+    ],
     "screenshot": "public/images/projects/crispyo-menu.webp",
     "imageWidth": 1440,
     "imageHeight": 286

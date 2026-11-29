@@ -2,7 +2,7 @@
   const root = document.documentElement;
   const menu = document.querySelector('.menu-button');
   const navigation = document.querySelector('.navigation');
-  window.currentLanguage = 'ar';
+  window.currentLanguage = 'fr';
   window.t = key => window.translations[window.currentLanguage][key] || key;
   function closeMenu(returnFocus = false) {
     menu.setAttribute('aria-expanded', 'false');
@@ -61,6 +61,6 @@
     document.querySelectorAll('.reveal').forEach(el=>{el.classList.add('will-reveal');observer.observe(el);});
   }
   document.getElementById('year').textContent=new Date().getFullYear();
-  let lang='ar'; try{lang=localStorage.getItem('stackova-language')||'ar';}catch{}
-  setLanguage(window.translations[lang]?lang:'ar');
+  let lang='fr'; try{lang=localStorage.getItem('stackova-language')||'fr';}catch{}
+  setLanguage(window.translations[lang]?lang:'fr');
 })();

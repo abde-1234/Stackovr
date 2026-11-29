@@ -7,16 +7,17 @@ const root=path.resolve(import.meta.dirname,'..');
 const source=name=>fs.readFileSync(path.join(root,name),'utf8');
 const context={window:{}};vm.runInNewContext(source('js/translations.js'),context);
 const translations=context.window.translations;
-test('Portfolio contains the five distinct live projects, with safe and accessible links',()=>{
+test('Portfolio contains the eight distinct live projects, with safe and accessible links',()=>{
   const projects=JSON.parse(source('assets/projects.json'));
-  assert.deepEqual(projects.map(p=>p.name),['Juff Coffee','Embera QR Menu','Smart QR Menu','Azuria QR Menu','Crispyo Digital Menu']);
-  const expectedUrls=['https://juff-coffee-ma.vercel.app/','https://embera-qr-menu.vercel.app/','https://smart-qr-menu-sandy.vercel.app/','https://azuria-qr-menu.vercel.app/','https://crispyo-menu-digitahhl.vercel.app/'];
+  assert.deepEqual(projects.map(p=>p.name),['Cabinet Dentaire','SANA D’OR Café & Restaurant','Atlas Prestige Immo','Juff Coffee','Embera QR Menu','Smart QR Menu','Azuria QR Menu','Crispyo Digital Menu']);
+  const expectedUrls=['https://dental-clinic-zgi2.vercel.app/','https://sana-dor-digital-menu.vercel.app/','https://atlas-prestige-immo-xch.vercel.app/','https://juff-coffee-ma.vercel.app/','https://embera-qr-menu.vercel.app/','https://smart-qr-menu-sandy.vercel.app/','https://azuria-qr-menu.vercel.app/','https://crispyo-menu-digitahhl.vercel.app/'];
   assert.deepEqual(projects.map(p=>p.url),expectedUrls);
-  assert.equal(new Set(projects.map(p=>p.id)).size,5);
+  assert.equal(new Set(projects.map(p=>p.id)).size,8);
   const html=source('index.html');
   const section=html.match(/<section id="portfolio"[\s\S]*?<\/section>/)[0];
-  assert.equal([...section.matchAll(/<article class="project-card reveal"/g)].length,5);
-  assert.equal([...section.matchAll(/<img /g)].length,5);
+  assert.equal([...section.matchAll(/<article class="project-card reveal"/g)].length,8);
+  assert.equal([...section.matchAll(/<img /g)].length,8);
+  assert.equal([...section.matchAll(/class="filter-button"/g)].length,5);
   assert.ok(!section.includes('carousel-button'));
   assert.ok(!html.includes('project-dialog'));
   for(const project of projects){
@@ -26,6 +27,7 @@ test('Portfolio contains the five distinct live projects, with safe and accessib
     for(const lang of ['ar','en','fr']){
       assert.ok(translations[lang][project.category]);
       assert.ok(translations[lang][`project.${project.id}.description`]);
+      if(project.titleKey)assert.ok(translations[lang][project.titleKey]);
     }
   }
   const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]));
@@ -62,8 +64,10 @@ test('HTML has unique IDs, resolved local assets and valid translation reference
     if(match[0].startsWith('href=')&&!match[0].startsWith('href="#'))continue;
     assert.ok(ids.includes(match[1]),`missing target ${match[1]}`);
   }
-  for(const match of html.matchAll(/data-i18n(?:-aria|-alt|-placeholder)?="([^"]+)"/g))assert.ok(translations.ar[match[1]],`missing translation ${match[1]}`);
-  assert.match(html,/<html lang="ar" dir="rtl">/);
+  for(const match of html.matchAll(/data-i18n(?:-aria|-alt|-placeholder)?="([^"]+)"/g))for(const lang of ['fr','ar','en'])assert.ok(translations[lang][match[1]],`missing ${lang} translation ${match[1]}`);
+  assert.match(html,/<html lang="fr" dir="ltr">/);
+  assert.match(html,/data-lang="fr" lang="fr" aria-pressed="true"/);
+  assert.match(html,/data-lang="ar" lang="ar" aria-pressed="false"/);
   assert.ok(!html.includes('mailto:'),'Unconfirmed email must not appear');
 });
 function harness(lang='en'){
@@ -108,11 +112,24 @@ test('Selected budget is included and editing clears the old prepared-message li
   h.el('message').listeners.input();assert.equal(h.el('message-fallback').hidden,true);assert.equal(h.el('form-status').textContent,'');
 });
 test('Application scripts parse, CSS braces balance, all requested mobile breakpoints are covered',()=>{
-  for(const name of ['main','translations','portfolio','contact'])new vm.Script(source('js/'+name+'.js'));
-  for(const name of ['style','responsive','portfolio','animations']){
+  for(const name of ['main','translations','portfolio','testimonials','contact'])new vm.Script(source('js/'+name+'.js'));
+  for(const name of ['style','responsive','portfolio','testimonials','animations']){
     let depth=0;for(const char of source('css/'+name+'.css')){if(char==='{')depth++;if(char==='}')depth--;assert.ok(depth>=0);}assert.equal(depth,0);
   }
   assert.match(source('css/responsive.css'),/max-width:767px/);
   assert.match(source('css/responsive.css'),/max-width:360px/);
   assert.match(source('css/animations.css'),/prefers-reduced-motion:reduce/);
+});
+test('Testimonials section sits after Portfolio, uses genuine-only rating math, and marks placeholders clearly',()=>{
+  const html=source('index.html');
+  const portfolioIdx=html.indexOf('<section id="portfolio"');
+  const testimonialsIdx=html.indexOf('<section id="testimonials"');
+  const contactIdx=html.indexOf('<section id="contact"');
+  assert.ok(portfolioIdx>-1&&testimonialsIdx>portfolioIdx&&contactIdx>testimonialsIdx);
+  const items=JSON.parse(source('assets/testimonials.json'));
+  assert.ok(items.length>=3);
+  for(const item of items){
+    assert.ok(item.rating>=1&&item.rating<=5);
+    if(item.isDemo)assert.equal(item.verified,false,'Demo items must never be marked verified');
+  }
 });
