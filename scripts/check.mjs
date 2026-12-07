@@ -7,16 +7,16 @@ const root=path.resolve(import.meta.dirname,'..');
 const source=name=>fs.readFileSync(path.join(root,name),'utf8');
 const context={window:{}};vm.runInNewContext(source('js/translations.js'),context);
 const translations=context.window.translations;
-test('Portfolio contains the eight distinct live projects, with safe and accessible links',()=>{
+test('Portfolio contains the ten distinct live projects, with safe and accessible links',()=>{
   const projects=JSON.parse(source('assets/projects.json'));
-  assert.deepEqual(projects.map(p=>p.name),['Cabinet Dentaire','SANA D’OR Café & Restaurant','Atlas Prestige Immo','Juff Coffee','Embera QR Menu','Smart QR Menu','Azuria QR Menu','Crispyo Digital Menu']);
-  const expectedUrls=['https://dental-clinic-zgi2.vercel.app/','https://sana-dor-digital-menu.vercel.app/','https://atlas-prestige-immo-xch.vercel.app/','https://juff-coffee-ma.vercel.app/','https://embera-qr-menu.vercel.app/','https://smart-qr-menu-sandy.vercel.app/','https://azuria-qr-menu.vercel.app/','https://crispyo-menu-digitahhl.vercel.app/'];
+  assert.deepEqual(projects.map(p=>p.name),['Clean Dnia','Car Morocco Rental','Cabinet Dentaire','SANA D’OR Café & Restaurant','Atlas Prestige Immo','Juff Coffee','Embera QR Menu','Smart QR Menu','Azuria QR Menu','Crispyo Digital Menu']);
+  const expectedUrls=['https://clian-dnia.vercel.app/','https://car-morocco-rental.vercel.app/','https://dental-clinic-zgi2.vercel.app/','https://sana-dor-digital-menu.vercel.app/','https://atlas-prestige-immo-xch.vercel.app/','https://juff-coffee-ma.vercel.app/','https://embera-qr-menu.vercel.app/','https://smart-qr-menu-sandy.vercel.app/','https://azuria-qr-menu.vercel.app/','https://crispyo-menu-digitahhl.vercel.app/'];
   assert.deepEqual(projects.map(p=>p.url),expectedUrls);
-  assert.equal(new Set(projects.map(p=>p.id)).size,8);
+  assert.equal(new Set(projects.map(p=>p.id)).size,10);
   const html=source('index.html');
   const section=html.match(/<section id="portfolio"[\s\S]*?<\/section>/)[0];
-  assert.equal([...section.matchAll(/<article class="project-card reveal"/g)].length,8);
-  assert.equal([...section.matchAll(/<img /g)].length,8);
+  assert.equal([...section.matchAll(/<article class="project-card reveal"/g)].length,10);
+  assert.equal([...section.matchAll(/<img /g)].length,10);
   assert.equal([...section.matchAll(/class="filter-button"/g)].length,5);
   assert.ok(!section.includes('carousel-button'));
   assert.ok(!html.includes('project-dialog'));

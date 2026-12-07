@@ -3,6 +3,22 @@
 (() => {
   const projects = [
     {
+      id: 'clean-dnia',
+      title: { fr: 'Clean Dnia', ar: 'Clean Dnia', en: 'Clean Dnia' },
+      category: 'portfolio.category.servicesLanding',
+      filters: ['landing-pages', 'websites'],
+      image: 'public/images/portfolio/clean-dnia.webp',
+      url: 'https://clian-dnia.vercel.app/'
+    },
+    {
+      id: 'car-morocco-rental',
+      title: { fr: 'Car Morocco Rental', ar: 'Car Morocco Rental', en: 'Car Morocco Rental' },
+      category: 'portfolio.category.carRental',
+      filters: ['websites'],
+      image: 'public/images/portfolio/car-morocco-rental.webp',
+      url: 'https://car-morocco-rental.vercel.app/'
+    },
+    {
       id: 'dental-clinic',
       title: { fr: 'Cabinet Dentaire', ar: 'عيادة طب الأسنان', en: 'Dental Clinic' },
       category: 'portfolio.category.medical',

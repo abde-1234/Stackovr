@@ -7,6 +7,8 @@
   function closeMenu(returnFocus = false) {
     menu.setAttribute('aria-expanded', 'false');
     menu.setAttribute('aria-label', t('nav.menu'));
+    const use = menu.querySelector('use');
+    if (use) use.setAttribute('href', '#i-menu');
     navigation.classList.remove('is-open');
     if (returnFocus) menu.focus();
   }
@@ -32,6 +34,8 @@
     const open=menu.getAttribute('aria-expanded')!=='true';
     menu.setAttribute('aria-expanded',String(open));
     menu.setAttribute('aria-label',t(open?'nav.close':'nav.menu'));
+    const use=menu.querySelector('use');
+    if(use) use.setAttribute('href',open?'#i-close':'#i-menu');
     navigation.classList.toggle('is-open',open);
   });
   navigation.querySelectorAll('a').forEach(el=>el.addEventListener('click',()=>closeMenu()));

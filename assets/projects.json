@@ -1,5 +1,30 @@
 [
   {
+    "id": "clean-dnia",
+    "name": "Clean Dnia",
+    "url": "https://clian-dnia.vercel.app/",
+    "category": "portfolio.category.servicesLanding",
+    "filters": [
+      "landing-pages",
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/clean-dnia.webp",
+    "imageWidth": 1440,
+    "imageHeight": 686
+  },
+  {
+    "id": "car-morocco-rental",
+    "name": "Car Morocco Rental",
+    "url": "https://car-morocco-rental.vercel.app/",
+    "category": "portfolio.category.carRental",
+    "filters": [
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/car-morocco-rental.webp",
+    "imageWidth": 1440,
+    "imageHeight": 674
+  },
+  {
     "id": "dental-clinic",
     "name": "Cabinet Dentaire",
     "titleKey": "project.dental-clinic.title",
