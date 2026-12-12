@@ -1,5 +1,45 @@
 [
   {
+    "id": "elmezyany-bio",
+    "name": "ELMEZYANY BIO",
+    "titleKey": "project.elmezyany-bio.title",
+    "url": "https://elmezyany-bio-murex.vercel.app/",
+    "category": "portfolio.category.ecommerce",
+    "filters": [
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/elmezyany-bio.webp",
+    "imageWidth": 1200,
+    "imageHeight": 896
+  },
+  {
+    "id": "ridkoshop",
+    "name": "Ridko.shop",
+    "url": "https://ridkoshop.vercel.app/",
+    "category": "portfolio.category.ecommerceLanding",
+    "filters": [
+      "landing-pages",
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/ridkoshop.webp",
+    "imageWidth": 920,
+    "imageHeight": 590
+  },
+  {
+    "id": "mk-care",
+    "name": "Khadija Moukafih",
+    "titleKey": "project.mk-care.title",
+    "url": "https://mk-care.vercel.app/",
+    "category": "portfolio.category.homeCare",
+    "filters": [
+      "landing-pages",
+      "websites"
+    ],
+    "screenshot": "public/images/portfolio/mk-care.webp",
+    "imageWidth": 326,
+    "imageHeight": 272
+  },
+  {
     "id": "clean-dnia",
     "name": "Clean Dnia",
     "url": "https://clian-dnia.vercel.app/",

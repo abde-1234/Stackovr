@@ -3,6 +3,30 @@
 (() => {
   const projects = [
     {
+      id: 'elmezyany-bio',
+      title: { fr: 'ELMEZYANY BIO', ar: 'المزياني بيو', en: 'ELMEZYANY BIO' },
+      category: 'portfolio.category.ecommerce',
+      filters: ['websites'],
+      image: 'public/images/portfolio/elmezyany-bio.webp',
+      url: 'https://elmezyany-bio-murex.vercel.app/'
+    },
+    {
+      id: 'ridkoshop',
+      title: { fr: 'Ridko.shop', ar: 'Ridko.shop', en: 'Ridko.shop' },
+      category: 'portfolio.category.ecommerceLanding',
+      filters: ['landing-pages', 'websites'],
+      image: 'public/images/portfolio/ridkoshop.webp',
+      url: 'https://ridkoshop.vercel.app/'
+    },
+    {
+      id: 'mk-care',
+      title: { fr: 'Khadija Moukafih — Garde-Malade', ar: 'خديجة مكافح | مرافقة منزلية', en: 'Khadija Moukafih — Home Care' },
+      category: 'portfolio.category.homeCare',
+      filters: ['landing-pages', 'websites'],
+      image: 'public/images/portfolio/mk-care.webp',
+      url: 'https://mk-care.vercel.app/'
+    },
+    {
       id: 'clean-dnia',
       title: { fr: 'Clean Dnia', ar: 'Clean Dnia', en: 'Clean Dnia' },
       category: 'portfolio.category.servicesLanding',
@@ -88,26 +112,70 @@
   const projectMap = new Map(projects.map(project => [project.id, project]));
 
   const filterButtons = Array.from(document.querySelectorAll('#portfolio .filter-button[data-filter]'));
+  const grid = document.querySelector('#portfolio .portfolio-grid');
   const cards = Array.from(document.querySelectorAll('#portfolio .project-card[data-project]'));
+  const toggleWrap = document.getElementById('portfolio-more');
+  const toggleBtn = document.getElementById('portfolio-toggle');
+  const MAX_ALL_PREVIEW = 4;
+  let currentFilter = 'all';
+  let showAll = false;
+
+  function updateToggleUI() {
+    if (!toggleWrap || !toggleBtn) return;
+    const isAll = currentFilter === 'all' && cards.length > MAX_ALL_PREVIEW;
+    toggleWrap.hidden = !isAll;
+    if (!isAll) return;
+    toggleBtn.setAttribute('aria-expanded', String(showAll));
+    const labelEl = toggleBtn.querySelector('.portfolio-toggle-label');
+    const key = showAll ? 'portfolio.showLess' : 'portfolio.showMore';
+    if (labelEl) {
+      labelEl.dataset.i18n = key;
+      labelEl.textContent = showAll ? t(key) : `${t(key)} (${cards.length})`;
+    }
+  }
 
   function applyFilter(filter) {
+    if (filter !== currentFilter) {
+      showAll = false;
+    }
+    currentFilter = filter;
     filterButtons.forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     });
-    cards.forEach(card => {
+
+    const isCompact = filter === 'all' && !showAll && cards.length > MAX_ALL_PREVIEW;
+    if (grid) {
+      if (isCompact) grid.dataset.compact = String(MAX_ALL_PREVIEW);
+      else delete grid.dataset.compact;
+    }
+
+    cards.forEach((card, index) => {
       const entry = projectMap.get(card.dataset.project);
       const categories = entry ? entry.filters : (card.dataset.categories || '').split(/\s+/).filter(Boolean);
-      const visible = filter === 'all' || categories.includes(filter);
+      const matches = filter === 'all' || categories.includes(filter);
+      const visible = matches && (!isCompact || index < MAX_ALL_PREVIEW);
       card.hidden = !visible;
       if (visible && card.classList.contains('will-reveal')) {
         card.classList.add('is-visible');
       }
     });
+
+    updateToggleUI();
   }
 
   filterButtons.forEach(button => {
     button.addEventListener('click', () => applyFilter(button.dataset.filter));
   });
+
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      showAll = !showAll;
+      applyFilter(currentFilter);
+    });
+  }
+
+  document.addEventListener('languagechange', updateToggleUI);
+  applyFilter('all');
 
   document.querySelectorAll('#portfolio .project-image img').forEach(image => {
     const showPlaceholder = () => {

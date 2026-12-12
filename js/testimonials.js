@@ -2,6 +2,21 @@
 (() => {
   const testimonials = [
     {
+      id: 'client-audio-1',
+      published: true,
+      isDemo: false,
+      verified: true,
+      initials: 'TM',
+      avatar: 'public/assets/aistudio/image_d8b3dd04.png',
+      authorKey: 'testimonials.client1.author',
+      businessKey: null,
+      categoryKey: 'testimonials.client1.category',
+      rating: 5,
+      date: null,
+      quoteKey: 'testimonials.client1.quote',
+      audio: 'public/assets/aistudio/WhatsApp_Audio_2026-12-12_at_16.48.54_c7645ee2.ogg'
+    },
+    {
       id: 'demo-1',
       published: false,
       isDemo: true,
@@ -81,6 +96,7 @@
 
   const track = section.querySelector('.testimonials-track');
   const cards = Array.from(section.querySelectorAll('.testimonial-card'));
+  const controls = section.querySelector('.testimonials-controls');
   const prevBtn = section.querySelector('.testimonial-prev');
   const nextBtn = section.querySelector('.testimonial-next');
   const dotsWrap = section.querySelector('.testimonials-dots');
@@ -95,17 +111,22 @@
       if (scoreEl) scoreEl.textContent = '0 / 5';
       if (metaEl) metaEl.textContent = t('testimonials.summary.none');
     } else {
-      if (scoreEl) scoreEl.textContent = `${stats.average} / 5`;
-      if (metaEl) metaEl.textContent = t('testimonials.summary.count').replace('{count}', String(stats.total));
+      if (scoreEl) scoreEl.textContent = `${stats.average.toFixed(1)} / 5`;
+      if (metaEl) {
+        metaEl.textContent = stats.total === 1
+          ? t('testimonials.summary.one')
+          : t('testimonials.summary.count').replace('{count}', String(stats.total));
+      }
     }
   }
 
   let currentIndex = 0;
 
   function getCardsPerView() {
-    if (window.innerWidth <= 767) return 1;
-    if (window.innerWidth <= 1100) return 2;
-    return 3;
+    let view = 3;
+    if (window.innerWidth <= 767) view = 1;
+    else if (window.innerWidth <= 1100) view = 2;
+    return Math.min(cards.length || 1, view);
   }
 
   function getMaxIndex() {
@@ -136,6 +157,7 @@
   function updateCarousel() {
     if (!track || cards.length === 0) return;
     const maxIndex = getMaxIndex();
+    if (controls) controls.hidden = maxIndex === 0;
     if (currentIndex > maxIndex) currentIndex = maxIndex;
     if (currentIndex < 0) currentIndex = 0;
 
@@ -178,10 +200,103 @@
     }, { passive: true });
   }
 
+  function formatDuration(seconds) {
+    if (!Number.isFinite(seconds) || seconds < 0) return '0:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs < 10 ? '0' : ''}${secs}`;
+  }
+
+  const audioElements = Array.from(section.querySelectorAll('.testimonial-audio-element'));
+  const playerUpdaters = [];
+  const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
+  const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';
+
+  section.querySelectorAll('.testimonial-audio-wrap[data-audio-player]').forEach(wrap => {
+    const audio = wrap.querySelector('.testimonial-audio-element');
+    if (!audio) return;
+
+    const player = document.createElement('div');
+    player.className = 'testimonial-player';
+
+    const playBtn = document.createElement('button');
+    playBtn.type = 'button';
+    playBtn.className = 'testimonial-play-btn';
+    playBtn.innerHTML = PLAY_SVG;
+
+    const seek = document.createElement('input');
+    seek.type = 'range';
+    seek.className = 'testimonial-seek';
+    seek.min = '0';
+    seek.max = '100';
+    seek.step = '0.1';
+    seek.value = '0';
+
+    const time = document.createElement('span');
+    time.className = 'testimonial-time';
+    time.textContent = '0:00 / 0:00';
+
+    const speeds = [1, 1.5, 2];
+    let speedIdx = 0;
+    const speedBtn = document.createElement('button');
+    speedBtn.type = 'button';
+    speedBtn.className = 'testimonial-speed-btn';
+    speedBtn.textContent = '1x';
+
+    const syncUI = () => {
+      const playing = !audio.paused && !audio.ended;
+      playBtn.innerHTML = playing ? PAUSE_SVG : PLAY_SVG;
+      playBtn.setAttribute('aria-label', t(playing ? 'testimonials.audio.pause' : 'testimonials.audio.play'));
+      seek.setAttribute('aria-label', t('testimonials.audio.seek'));
+
+      const dur = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+      const cur = Number.isFinite(audio.currentTime) ? audio.currentTime : 0;
+      const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+      seek.value = String(pct);
+      seek.style.setProperty('--progress', `${pct}%`);
+      time.textContent = `${formatDuration(cur)} / ${formatDuration(dur)}`;
+    };
+
+    playBtn.addEventListener('click', () => {
+      if (audio.paused || audio.ended) {
+        audioElements.forEach(other => {
+          if (other !== audio && !other.paused) other.pause();
+        });
+        audio.play().catch(() => {});
+      } else {
+        audio.pause();
+      }
+    });
+
+    seek.addEventListener('input', () => {
+      if (Number.isFinite(audio.duration) && audio.duration > 0) {
+        audio.currentTime = (Number(seek.value) / 100) * audio.duration;
+      }
+      syncUI();
+    });
+
+    speedBtn.addEventListener('click', () => {
+      speedIdx = (speedIdx + 1) % speeds.length;
+      audio.playbackRate = speeds[speedIdx];
+      speedBtn.textContent = `${speeds[speedIdx]}x`;
+    });
+
+    ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended'].forEach(ev => {
+      audio.addEventListener(ev, syncUI);
+    });
+
+    player.append(playBtn, seek, time, speedBtn);
+    wrap.append(player);
+    wrap.classList.add('is-enhanced');
+    playerUpdaters.push(syncUI);
+    syncUI();
+  });
+
   window.addEventListener('resize', updateCarousel, { passive: true });
   document.addEventListener('languagechange', () => {
     updateSummaryText();
     updateCarousel();
+    playerUpdaters.forEach(fn => fn());
   });
 
   updateSummaryText();

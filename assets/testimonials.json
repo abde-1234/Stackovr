@@ -1,5 +1,21 @@
 [
   {
+    "id": "client-audio-1",
+    "published": true,
+    "isDemo": false,
+    "verified": true,
+    "initials": "TM",
+    "avatar": "public/assets/aistudio/image_d8b3dd04.png",
+    "avatarCrop": true,
+    "authorKey": "testimonials.client1.author",
+    "businessKey": null,
+    "categoryKey": "testimonials.client1.category",
+    "rating": 5,
+    "date": null,
+    "quoteKey": "testimonials.client1.quote",
+    "audio": "public/assets/aistudio/WhatsApp_Audio_2026-12-12_at_16.48.54_c7645ee2.ogg"
+  },
+  {
     "id": "demo-1",
     "published": false,
     "isDemo": true,
