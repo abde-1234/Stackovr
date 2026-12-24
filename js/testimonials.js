@@ -17,6 +17,36 @@
       audio: 'public/assets/aistudio/WhatsApp_Audio_2026-12-12_at_16.48.54_c7645ee2.ogg'
     },
     {
+      id: 'client-audio-2',
+      published: true,
+      isDemo: false,
+      verified: true,
+      initials: 'C2',
+      avatar: null,
+      authorKey: 'testimonials.client2.author',
+      businessKey: null,
+      categoryKey: 'testimonials.client2.category',
+      rating: 5,
+      date: null,
+      quoteKey: 'testimonials.client2.quote',
+      audio: 'public/assets/aistudio/WhatsApp_Audio_2026-12-24_at_17.12.47_0d10eea3.ogg'
+    },
+    {
+      id: 'client-audio-3',
+      published: true,
+      isDemo: false,
+      verified: true,
+      initials: 'C3',
+      avatar: null,
+      authorKey: 'testimonials.client3.author',
+      businessKey: null,
+      categoryKey: 'testimonials.client3.category',
+      rating: 5,
+      date: null,
+      quoteKey: 'testimonials.client3.quote',
+      audio: 'public/assets/aistudio/WhatsApp_Audio_2026-12-24_at_17.10.34_6c4bb9fa.ogg'
+    },
+    {
       id: 'demo-1',
       published: false,
       isDemo: true,
