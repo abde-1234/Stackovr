@@ -127,9 +127,22 @@ test('All 3 pre-rendered language pages have unique IDs, resolved local assets, 
     assert.ok(Array.isArray(ld['@graph']));
     const types = ld['@graph'].map(item => item['@type']);
     assert.ok(types.includes('Organization'));
+    assert.ok(types.includes('ProfessionalService'));
     assert.ok(types.includes('WebSite'));
     assert.ok(types.includes('Service'));
+    assert.ok(types.includes('ItemList'));
+    assert.ok(types.includes('FAQPage'));
     assert.ok(types.includes('BreadcrumbList'));
+    const itemList = ld['@graph'].find(item => item['@type'] === 'ItemList');
+    assert.equal(itemList.numberOfItems, 24);
+    assert.equal(itemList.itemListElement[0].item['@type'], 'SoftwareApplication');
+    assert.equal(itemList.itemListElement[0].item.name, 'STACKOVR COD AI');
+    const faqPage = ld['@graph'].find(item => item['@type'] === 'FAQPage');
+    assert.equal(faqPage.mainEntity.length, 4);
+    assert.ok(html.includes('<meta name="robots" content="index, follow, max-image-preview:large">'), `${page.file}: meta robots`);
+    assert.ok(html.includes('<link rel="stylesheet" href="/css/bundle.min.css">'), `${page.file}: minified CSS bundle`);
+    assert.ok(html.includes('<link rel="apple-touch-icon" href="/assets/images/stackova-icon.png">'), `${page.file}: apple-touch-icon`);
+    assert.ok(html.includes('rel="preload" as="style"'), `${page.file}: non-blocking Google Fonts`);
     assert.ok(!ldMatch[1].includes('AggregateRating'), 'Must not include fabricated AggregateRating');
     assert.ok(!ldMatch[1].includes('streetAddress'), 'Must not include fabricated street address');
     assert.ok(!ldMatch[1].includes('priceRange'), 'Must not include fabricated priceRange');
@@ -246,14 +259,20 @@ test('Application scripts parse, CSS braces balance, all requested mobile breakp
   for (const name of ['main', 'translations', 'config', 'analytics', 'portfolio', 'testimonials', 'contact']) {
     new vm.Script(source('js/' + name + '.js'));
   }
-  for (const name of ['style', 'responsive', 'portfolio', 'testimonials', 'animations']) {
+  for (const name of ['style', 'responsive', 'portfolio', 'testimonials', 'animations', 'bundle.min']) {
     let depth = 0;
     for (const char of source('css/' + name + '.css')) {
       if (char === '{') depth++;
       if (char === '}') depth--;
-      assert.ok(depth >= 0);
+      assert.ok(depth >= 0, `${name}.css negative brace depth`);
     }
-    assert.equal(depth, 0);
+    assert.equal(depth, 0, `${name}.css unbalanced braces`);
+  }
+  for (const webpPath of ['assets/images/stackova-icon.webp', 'public/images/testimonials/triomar-logo.webp']) {
+    const buf = fs.readFileSync(path.join(root, webpPath));
+    assert.equal(buf.toString('ascii', 0, 4), 'RIFF', webpPath);
+    assert.equal(buf.toString('ascii', 8, 12), 'WEBP', webpPath);
+    assert.ok(buf.length < 15000, `${webpPath} should stay tiny`);
   }
   assert.match(source('css/responsive.css'), /max-width:\s*767px/);
   assert.match(source('css/responsive.css'), /max-width:\s*360px/);

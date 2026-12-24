@@ -27,6 +27,19 @@ const uniqueProjectsCount = new Set(projects.map(p => p.url)).size;
 const testimonials = JSON.parse(fs.readFileSync(path.join(root, 'assets/testimonials.json'), 'utf8'));
 const techIcons = JSON.parse(fs.readFileSync(path.join(root, 'assets/tech-icons.json'), 'utf8'));
 
+// Bundle and safely minify the 5 source CSS files in exact cascade order (5 render-blocking requests -> 1).
+const cssFiles = ['style.css', 'responsive.css', 'portfolio.css', 'testimonials.css', 'animations.css'];
+const minifyCss = css => css
+  .replace(/\/\*[\s\S]*?\*\//g, '')
+  .replace(/\s+/g, ' ')
+  .replace(/\s*([{:;,>~])\s*/g, '$1')
+  .replace(/\s*\}\s*/g, '}')
+  .replace(/;}/g, '}')
+  .trim();
+const cssBundle = cssFiles.map(file => minifyCss(fs.readFileSync(path.join(root, 'css', file), 'utf8'))).join('');
+fs.writeFileSync(path.join(root, 'css', 'bundle.min.css'), cssBundle);
+console.log(`Built css/bundle.min.css (${Buffer.byteLength(cssBundle)} bytes)`);
+
 // Normalize local asset paths to root-relative so /, /ar, and /en resolve identically.
 const absPath = p => {
   if (!p) return '';
@@ -95,7 +108,8 @@ const LOCALES = [
     hreflang: 'fr-MA',
     ogLocale: 'fr_MA',
     ogAlternates: ['ar_MA', 'en_US'],
-    inLanguage: 'fr-MA'
+    inLanguage: 'fr-MA',
+    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'
   },
   {
     code: 'ar',
@@ -105,7 +119,8 @@ const LOCALES = [
     hreflang: 'ar-MA',
     ogLocale: 'ar_MA',
     ogAlternates: ['fr_MA', 'en_US'],
-    inLanguage: 'ar-MA'
+    inLanguage: 'ar-MA',
+    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&family=Tajawal:wght@500;700;800&display=swap'
   },
   {
     code: 'en',
@@ -115,7 +130,8 @@ const LOCALES = [
     hreflang: 'en',
     ogLocale: 'en_US',
     ogAlternates: ['fr_MA', 'ar_MA'],
-    inLanguage: 'en'
+    inLanguage: 'en',
+    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'
   }
 ];
 
@@ -135,7 +151,17 @@ const renderCodAiPreview = (project, variant = 'card') => {
 const buildJsonLd = (locale, dict) => {
   const canonical = SITE_URL + locale.path;
   const orgId = `${SITE_URL}/#organization`;
+  const profServiceId = `${SITE_URL}/#professional-service`;
   const websiteId = `${SITE_URL}/#website`;
+  const morocco = { '@type': 'Country', name: 'Morocco' };
+  const serviceAreas = [
+    morocco,
+    ...['Kénitra', 'Rabat', 'Casablanca', 'Agadir', 'Tanger', 'Marrakech', 'Fès'].map(city => ({
+      '@type': 'City',
+      name: city,
+      containedInPlace: morocco
+    }))
+  ];
   const serviceCatalog = [
     { name: dict['service.landing'], description: dict['service.landing.description'] },
     { name: dict['service.business'], description: dict['service.business.description'] },
@@ -152,6 +178,36 @@ const buildJsonLd = (locale, dict) => {
         { '@type': 'ListItem', position: 1, name: 'Stackova', item: `${SITE_URL}/` },
         { '@type': 'ListItem', position: 2, name: dict['breadcrumb.lang'], item: canonical }
       ];
+
+  const faqEntries = [1, 2, 3, 4].map(n => ({
+    '@type': 'Question',
+    name: dict[`faq.${n}`],
+    acceptedAnswer: {
+      '@type': 'Answer',
+      text: dict[`faq.${n}b`]
+    }
+  }));
+
+  const portfolioItems = projects.map((p, idx) => {
+    const isCodAi = p.id === 'stackovr-cod-ai';
+    const item = {
+      '@type': isCodAi ? 'SoftwareApplication' : 'CreativeWork',
+      name: p.titleKey ? dict[p.titleKey] : p.name,
+      url: p.url,
+      description: dict[`project.${p.id}.description`],
+      creator: { '@id': orgId }
+    };
+    if (isCodAi) {
+      item.applicationCategory = 'BusinessApplication';
+      item.operatingSystem = 'Web';
+      item.softwareVersion = 'Beta';
+    }
+    return {
+      '@type': 'ListItem',
+      position: idx + 1,
+      item
+    };
+  });
 
   const graph = [
     {
@@ -175,10 +231,20 @@ const buildJsonLd = (locale, dict) => {
         availableLanguage: ['French', 'Arabic', 'English'],
         areaServed: 'MA'
       },
-      areaServed: {
-        '@type': 'Country',
-        name: 'Morocco'
-      }
+      areaServed: serviceAreas
+    },
+    {
+      '@type': 'ProfessionalService',
+      '@id': profServiceId,
+      name: 'Stackova',
+      url: `${SITE_URL}/`,
+      image: `${SITE_URL}/assets/images/og-stackova.jpg`,
+      description: dict['meta.description'],
+      telephone: `+${phone}`,
+      parentOrganization: { '@id': orgId },
+      availableLanguage: ['French', 'Arabic', 'English'],
+      serviceType: serviceCatalog.map(s => s.name),
+      areaServed: serviceAreas
     },
     {
       '@type': 'WebSite',
@@ -208,12 +274,9 @@ const buildJsonLd = (locale, dict) => {
       '@type': 'Service',
       name: dict['services.title'],
       description: dict['services.description'],
-      provider: { '@id': orgId },
+      provider: { '@id': profServiceId },
       serviceType: serviceCatalog.map(s => s.name),
-      areaServed: {
-        '@type': 'Country',
-        name: 'Morocco'
-      },
+      areaServed: serviceAreas,
       hasOfferCatalog: {
         '@type': 'OfferCatalog',
         name: dict['services.label'],
@@ -226,6 +289,16 @@ const buildJsonLd = (locale, dict) => {
           }
         }))
       }
+    },
+    {
+      '@type': 'ItemList',
+      name: dict['portfolio.title'],
+      numberOfItems: projects.length,
+      itemListElement: portfolioItems
+    },
+    {
+      '@type': 'FAQPage',
+      mainEntity: faqEntries
     },
     {
       '@type': 'BreadcrumbList',
@@ -245,7 +318,7 @@ const renderPage = locale => {
   const ids = ['home', 'services', 'why-us', 'portfolio', 'process', 'faq', 'contact'];
   const navkeys = ['home', 'services', 'why', 'portfolio', 'process', 'faq', 'contact'];
   const nav = () => ids.map((id, i) => t('nav.' + navkeys[i], 'a', `href="#${id}"`)).join('');
-  const brand = (withTag = false) => `<span class="brand" dir="ltr"><img src="/assets/images/stackova-icon.png" width="44" height="44" alt=""><span class="brand-text"><span class="brand-word">Stack<span>ova</span></span>${withTag ? t('brand.tagline', 'span', 'class="brand-tagline"') : ''}</span></span>`;
+  const brand = (withTag = false) => `<span class="brand" dir="ltr"><img src="/assets/images/stackova-icon.webp" width="44" height="44" alt="" decoding="async"><span class="brand-text"><span class="brand-word">Stack<span>ova</span></span>${withTag ? t('brand.tagline', 'span', 'class="brand-tagline"') : ''}</span></span>`;
   const sectionLineHeading = (labelKey, cls = '') => `<div class="section-line-heading ${cls}"><span class="heading-line" aria-hidden="true"></span>${t(labelKey, 'h2')}<span class="heading-line" aria-hidden="true"></span></div>`;
   const serviceTypes = ['landing', 'business', 'ecommerce', 'web', 'mobile', 'other'];
   const field = (id, key, type = 'text') => `<label class="field" for="${id}">${t(key)}<input id="${id}" name="${id}" type="${type}" required autocomplete="${id === 'name' ? 'name' : 'off'}" maxlength="${id === 'name' ? 100 : 160}" aria-describedby="${id}-error"><span id="${id}-error" class="field-error" aria-live="polite"></span></label>`;
@@ -297,7 +370,7 @@ const renderPage = locale => {
       : '';
     const media = isCodAi
       ? `<div class="cf-media is-cod-ai">${renderCodAiPreview(project, 'slide')}<div class="cf-scrim is-soft" aria-hidden="true"></div>${featuredBadge}</div>`
-      : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="${index < 3 || index === projects.length - 1 ? 'eager' : 'lazy'}" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
+      : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="${index < 3 || index === projects.length - 1 ? 'eager' : 'lazy'}" fetchpriority="low" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
     return `<div class="cf-slide${isFeatured ? ' is-featured' : ''}" data-cf-index="${index}" data-project-id="${project.id}"><div class="cf-card">${media}<div class="cf-overlay">${t(project.category, 'span', 'class="cf-category"')}<h3 class="cf-title">${heading}</h3><a class="cf-cta" href="${project.url}" target="_blank" rel="noopener noreferrer">${t('portfolio.view')} ${icon('external')}</a></div></div></div>`;
   };
 
@@ -366,7 +439,7 @@ const renderPage = locale => {
     .join('');
 
   const html = `<!doctype html>
-<html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><meta name="robots" content="index, follow, max-image-preview:large"><title>${escapeHtml(dict['meta.title'])}</title><meta name="description" content="${escapeHtml(dict['meta.description'])}">${verificationMeta}${gaMeta}<link rel="canonical" href="${canonical}">${hreflangLinks}<meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${locale.ogLocale}">${ogAlternates}<meta property="og:title" content="${escapeHtml(dict['meta.title'])}"><meta property="og:description" content="${escapeHtml(dict['meta.description'])}"><meta property="og:image" content="${ogImageUrl}"><meta property="og:image:secure_url" content="${ogImageUrl}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(dict['meta.title'])}"><meta name="twitter:description" content="${escapeHtml(dict['meta.description'])}"><meta name="twitter:image" content="${ogImageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><link rel="preload" as="image" href="/assets/images/founder.png" fetchpriority="high"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/responsive.css"><link rel="stylesheet" href="/css/portfolio.css"><link rel="stylesheet" href="/css/testimonials.css"><link rel="stylesheet" href="/css/animations.css"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="/js/translations.js" defer></script><script src="/js/config.js" defer></script><script src="/js/analytics.js" defer></script><script src="/js/main.js" defer></script><script src="/js/portfolio.js" defer></script><script src="/js/testimonials.js" defer></script><script src="/js/contact.js" defer></script><script type="application/ld+json">${buildJsonLd(locale, dict)}</script></head>
+<html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><meta name="robots" content="index, follow, max-image-preview:large"><title>${escapeHtml(dict['meta.title'])}</title><meta name="description" content="${escapeHtml(dict['meta.description'])}">${verificationMeta}${gaMeta}<link rel="canonical" href="${canonical}">${hreflangLinks}<meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${locale.ogLocale}">${ogAlternates}<meta property="og:title" content="${escapeHtml(dict['meta.title'])}"><meta property="og:description" content="${escapeHtml(dict['meta.description'])}"><meta property="og:image" content="${ogImageUrl}"><meta property="og:image:secure_url" content="${ogImageUrl}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(dict['meta.title'])}"><meta name="twitter:description" content="${escapeHtml(dict['meta.description'])}"><meta name="twitter:image" content="${ogImageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/assets/images/stackova-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${locale.fontsUrl}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="${locale.fontsUrl}"></noscript><link rel="preload" as="image" href="/assets/images/founder.png" fetchpriority="high"><link rel="stylesheet" href="/css/bundle.min.css"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="/js/translations.js" defer></script><script src="/js/config.js" defer></script><script src="/js/analytics.js" defer></script><script src="/js/main.js" defer></script><script src="/js/portfolio.js" defer></script><script src="/js/testimonials.js" defer></script><script src="/js/contact.js" defer></script><script type="application/ld+json">${buildJsonLd(locale, dict)}</script></head>
 <body>${t('skip', 'a', 'class="skip-link" href="#main"')}<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>${Object.entries(symbols).map(([name, body]) => `<symbol id="i-${name}" viewBox="0 0 24 24">${body}</symbol>`).join('')}</defs></svg>
 
 <header class="site-header"><div class="container header-inner"><a class="brand-link" href="#home" aria-label="Stackova">${brand(true)}</a><nav id="navigation" class="navigation" aria-label="${escapeHtml(dict['nav.label'])}" data-i18n-aria="nav.label">${nav()}</nav><div class="header-actions"><div class="language-switch" role="group" data-i18n-aria="languages" aria-label="${escapeHtml(dict.languages)}">${langSwitch}</div><button class="menu-button icon-button" type="button" aria-controls="navigation" aria-expanded="false" data-i18n-aria="nav.menu" aria-label="${escapeHtml(dict['nav.menu'])}">${icon('menu')}</button></div></div></header>

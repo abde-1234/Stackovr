@@ -7,7 +7,7 @@
       isDemo: false,
       verified: true,
       initials: 'TM',
-      avatar: 'public/assets/aistudio/image_d8b3dd04.png',
+      avatar: 'public/images/testimonials/triomar-logo.webp',
       authorKey: 'testimonials.client1.author',
       businessKey: null,
       categoryKey: 'testimonials.client1.category',
