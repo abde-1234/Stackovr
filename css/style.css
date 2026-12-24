@@ -86,6 +86,7 @@ html[lang="ar"] *,
 /* Preserve clean Latin brand wordmark & numbers inside Arabic RTL */
 .brand-word,
 .language-switch button,
+.language-switch a,
 .tech-tile span,
 .step-badge,
 .cod-ai-brand,
@@ -329,7 +330,11 @@ button:focus:not(:focus-visible) {
   gap: 2px;
 }
 
-.language-switch button {
+.language-switch button,
+.language-switch a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   background: transparent;
   border: 0;
   border-radius: 999px;
@@ -340,10 +345,12 @@ button:focus:not(:focus-visible) {
   font-size: 11px;
   font-weight: 800;
   color: var(--text-secondary);
+  text-decoration: none;
   transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
 }
 
-.language-switch button[aria-pressed="true"] {
+.language-switch button[aria-pressed="true"],
+.language-switch a[aria-current="page"] {
   color: #fff;
   background: var(--primary);
   box-shadow: 0 3px 10px rgba(0, 102, 255, 0.28);

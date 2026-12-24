@@ -12,11 +12,16 @@
     return !key;
   }
   fields.forEach(field=>['input','change'].forEach(event=>field.addEventListener(event,()=>{if(field.hasAttribute('aria-invalid'))validate(field);status.textContent='';fallback.hidden=true;})));
+  const track=(name,params)=>{if(window.STACKOVA_ANALYTICS&&typeof window.STACKOVA_ANALYTICS.track==='function')window.STACKOVA_ANALYTICS.track(name,params);};
   function refreshLinks(){
     document.querySelectorAll('.whatsapp-link').forEach(a=>a.href=`https://wa.me/${STACKOVA_CONFIG.whatsapp}?text=${encodeURIComponent(t('form.hello'))}`);
     fields.forEach(field=>{if(field.getAttribute('aria-invalid')==='true')validate(field);});
     status.textContent='';fallback.hidden=true;
   }
+  document.querySelectorAll('.whatsapp-link').forEach(a=>a.addEventListener('click',()=>{
+    const placement=a.classList.contains('floating-whatsapp')?'floating':(a.closest('.hero')?'hero':(a.closest('.cta-banner')?'cta':'footer'));
+    track('whatsapp_click',{placement,lang:window.currentLanguage||'fr'});
+  }));
   document.addEventListener('languagechange',refreshLinks);refreshLinks();
   form.addEventListener('submit',event=>{
     event.preventDefault();
@@ -28,6 +33,7 @@
     lines.push('',`${t('form.message')}:`,value('message'));
     const url=`https://wa.me/${STACKOVA_CONFIG.whatsapp}?text=${encodeURIComponent(lines.join('\n'))}`;
     fallback.href=url;fallback.hidden=false;
+    track('contact_form_submit',{project_type:value('project-type'),budget_range:value('budget'),lang:window.currentLanguage||'fr'});
     window.open(url,'_blank','noopener,noreferrer');
     status.textContent=t('form.ready');
   });

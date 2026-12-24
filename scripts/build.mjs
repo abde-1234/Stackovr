@@ -1,4 +1,5 @@
-// Optional authoring helper. Generates the static index.html for Stackova.
+// Static site generator for Stackova.
+// Emits 3 pre-rendered, indexable pages (/, /ar, /en), sitemap.xml, and robots.txt.
 import fs from 'node:fs';
 import vm from 'node:vm';
 import path from 'node:path';
@@ -6,18 +7,38 @@ import path from 'node:path';
 const root = path.resolve(import.meta.dirname, '..');
 const context = { window: {} };
 vm.runInNewContext(fs.readFileSync(path.join(root, 'js/translations.js'), 'utf8'), context);
-const fr = context.window.translations.fr;
+vm.runInNewContext(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8'), context);
+
+const allTranslations = context.window.translations;
+const config = context.window.STACKOVA_CONFIG;
+const SITE_URL = String(config.siteUrl || 'https://www.stackovr.com').replace(/\/+$/, '');
+const phone = config.whatsapp;
+const phoneDisplay = phone.length === 12
+  ? phone.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4')
+  : '+' + phone;
+
+const googleSiteVerification = String(process.env.GOOGLE_SITE_VERIFICATION || config.googleSiteVerification || '').trim();
+const rawGaId = String(process.env.GA_MEASUREMENT_ID || config.gaMeasurementId || '').trim();
+const gaMeasurementId = /^G-[A-Z0-9]+$/.test(rawGaId) ? rawGaId : '';
+
 const projects = [...JSON.parse(fs.readFileSync(path.join(root, 'assets/projects.json'), 'utf8'))]
   .sort((a, b) => (a.priority || 999) - (b.priority || 999));
 const uniqueProjectsCount = new Set(projects.map(p => p.url)).size;
 const testimonials = JSON.parse(fs.readFileSync(path.join(root, 'assets/testimonials.json'), 'utf8'));
 const techIcons = JSON.parse(fs.readFileSync(path.join(root, 'assets/tech-icons.json'), 'utf8'));
-vm.runInNewContext(fs.readFileSync(path.join(root, 'js/config.js'), 'utf8'), context);
 
-const phone = context.window.STACKOVA_CONFIG.whatsapp;
-const phoneDisplay = phone.length === 12
-  ? phone.replace(/^(\d{3})(\d{3})(\d{3})(\d{3})$/, '+$1 $2 $3 $4')
-  : '+' + phone;
+// Normalize local asset paths to root-relative so /, /ar, and /en resolve identically.
+const absPath = p => {
+  if (!p) return '';
+  if (/^(https?:|data:)/.test(p)) return p;
+  return '/' + p.replace(/^\/+/, '');
+};
+
+const escapeHtml = str => String(str)
+  .replace(/&/g, '&amp;')
+  .replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;')
+  .replace(/"/g, '&quot;');
 
 const symbols = {
   rocket: '<path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/><path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09"/><path d="M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05"/>',
@@ -61,14 +82,42 @@ const icon = (name, cls = '') => brandIcons.has(name)
   ? `<svg class="icon icon-brand ${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="currentColor" stroke="none"><use href="#i-${name}"/></svg>`
   : `<svg class="icon ${cls}" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><use href="#i-${name}"/></svg>`;
 
-const t = (key, tag = 'span', attrs = '') => `<${tag} data-i18n="${key}"${attrs ? ' ' + attrs : ''}>${fr[key]}</${tag}>`;
-const ids = ['home', 'services', 'why-us', 'portfolio', 'process', 'faq', 'contact'];
-const navkeys = ['home', 'services', 'why', 'portfolio', 'process', 'faq', 'contact'];
-const nav = () => ids.map((id, i) => t('nav.' + navkeys[i], 'a', `href="#${id}"`)).join('');
-const brand = (withTag = false) => `<span class="brand" dir="ltr"><img src="assets/images/stackova-icon.png" width="44" height="44" alt=""><span class="brand-text"><span class="brand-word">Stack<span>ova</span></span>${withTag ? t('brand.tagline', 'span', 'class="brand-tagline"') : ''}</span></span>`;
-const sectionLineHeading = (labelKey, cls = '') => `<div class="section-line-heading ${cls}"><span class="heading-line" aria-hidden="true"></span>${t(labelKey, 'h2')}<span class="heading-line" aria-hidden="true"></span></div>`;
-const serviceTypes = ['landing', 'business', 'ecommerce', 'web', 'mobile', 'other'];
-const field = (id, key, type = 'text') => `<label class="field" for="${id}">${t(key)}<input id="${id}" name="${id}" type="${type}" required autocomplete="${id === 'name' ? 'name' : 'off'}" maxlength="${id === 'name' ? 100 : 160}" aria-describedby="${id}-error"><span id="${id}-error" class="field-error" aria-live="polite"></span></label>`;
+const techLaptopSvg = `<svg class="tech-laptop-art" viewBox="0 0 110 82" fill="none" aria-hidden="true"><g transform="rotate(-12 55 41)"><rect x="18" y="10" width="74" height="48" rx="6" fill="#081638" stroke="#93C5FD" stroke-width="2.5"/><rect x="24" y="16" width="62" height="36" rx="3" fill="url(#laptopScreen)"/><path d="M44 30l-7 6 7 6M66 30l7 6-7 6M58 27l-6 18" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 58h90l-8 13H18L10 58Z" fill="#DBEAFE" stroke="#60A5FA" stroke-width="1.5"/><rect x="44" y="61" width="22" height="3" rx="1.5" fill="#93C5FD"/></g><defs><linearGradient id="laptopScreen" x1="24" y1="16" x2="86" y2="52" gradientUnits="userSpaceOnUse"><stop stop-color="#003DA5"/><stop offset="1" stop-color="#009DFF"/></linearGradient></defs></svg>`;
+
+const ctaRocketSvg = `<svg class="cta-rocket-art" viewBox="0 0 120 96" fill="none" aria-hidden="true"><path d="M22 72c-8 6-14 14-16 18 5-1 14-6 21-13" fill="#7DD3FC" fill-opacity=".65"/><path d="M28 66c-6 5-10 10-12 14 4-1 10-5 15-10" fill="#FFFFFF" fill-opacity=".85"/><g transform="rotate(42 64 44)"><path d="M64 10c12 14 17 30 16 48H48c-1-18 4-34 16-48Z" fill="#FFFFFF"/><path d="M64 10c12 14 17 30 16 48H64V10Z" fill="#DCEBFF"/><circle cx="64" cy="36" r="8" fill="#0066FF" stroke="#BAE6FD" stroke-width="3"/><path d="M48 45 36 58h12V45Z" fill="#60A5FA"/><path d="M80 45 92 58H80V45Z" fill="#009DFF"/><rect x="52" y="58" width="24" height="5" rx="2.5" fill="#081638"/></g><circle cx="24" cy="24" r="3" fill="#BAE6FD"/><circle cx="102" cy="20" r="2.5" fill="#FFFFFF" fill-opacity=".7"/><circle cx="96" cy="70" r="2" fill="#BAE6FD"/></svg>`;
+
+const LOCALES = [
+  {
+    code: 'fr',
+    dir: 'ltr',
+    path: '/',
+    outFile: 'index.html',
+    hreflang: 'fr-MA',
+    ogLocale: 'fr_MA',
+    ogAlternates: ['ar_MA', 'en_US'],
+    inLanguage: 'fr-MA'
+  },
+  {
+    code: 'ar',
+    dir: 'rtl',
+    path: '/ar',
+    outFile: 'ar/index.html',
+    hreflang: 'ar-MA',
+    ogLocale: 'ar_MA',
+    ogAlternates: ['fr_MA', 'en_US'],
+    inLanguage: 'ar-MA'
+  },
+  {
+    code: 'en',
+    dir: 'ltr',
+    path: '/en',
+    outFile: 'en/index.html',
+    hreflang: 'en',
+    ogLocale: 'en_US',
+    ogAlternates: ['fr_MA', 'ar_MA'],
+    inLanguage: 'en'
+  }
+];
 
 const renderTechTile = (tech, duplicate = false) => {
   const isJs = tech.id === 'javascript';
@@ -77,119 +126,250 @@ const renderTechTile = (tech, duplicate = false) => {
   return `<div class="tech-tile"${duplicate ? ' aria-hidden="true"' : ''} style="${tileStyle}"><svg class="tech-logo" viewBox="0 0 24 24" aria-hidden="true" fill="${svgFill}"><path d="${tech.path}"/></svg><span>${tech.label}</span></div>`;
 };
 
-// Honest branded interface preview for STACKOVR COD AI (beta) using its real mark.svg and demo example from the live site.
 const renderCodAiPreview = (project, variant = 'card') => {
-  const mark = project.brandMark || 'assets/images/portfolio/stackovr-cod-ai-mark.svg';
+  const mark = absPath(project.brandMark || 'assets/images/portfolio/stackovr-cod-ai-mark.svg');
   return `<div class="cod-ai-preview is-${variant}" dir="ltr"><div class="cod-ai-topbar"><span class="cod-ai-brand"><img src="${mark}" width="22" height="22" loading="${variant === 'slide' ? 'eager' : 'lazy'}" decoding="async" alt="" draggable="false"><span>STACKOVR COD AI</span></span><span class="cod-ai-beta">BETA</span></div><div class="cod-ai-flow"><div class="cod-ai-wa"><span class="cod-ai-chip-label">WhatsApp</span><p>Pack Atlas · Casablanca · 249 DH</p></div><span class="cod-ai-arrow" aria-hidden="true">→</span><div class="cod-ai-xlsx"><span class="cod-ai-chip-label">Excel .xlsx</span><div class="cod-ai-row"><span>Client démo 01</span><strong>249 DH</strong></div></div></div><div class="cod-ai-tags"><span>Gemini Demo</span><span>COD</span><span>FR / AR</span></div></div>`;
 };
 
-const renderProject = project => {
-  const isCodAi = project.previewType === 'cod-ai-ui';
-  const missing = !project.screenshot && !isCodAi;
-  const image = project.screenshot || 'assets/images/portfolio/screenshot-unavailable.svg';
-  const altKey = 'project.' + project.id + '.screenshot';
-  const filters = (project.filters || []).join(' ');
-  const isFeatured = project.featured === true;
-  const heading = project.titleKey
-    ? `<bdi data-i18n="${project.titleKey}">${fr[project.titleKey]}</bdi>`
-    : `<bdi dir="ltr">${project.name}</bdi>`;
-  const featuredBadge = isFeatured
-    ? `<span class="featured-badge">${icon('star')}<span data-i18n="portfolio.featuredBadge">${fr['portfolio.featuredBadge']}</span></span>`
-    : '';
-  const media = isCodAi
-    ? `<div class="project-image is-cod-ai">${renderCodAiPreview(project, 'card')}${featuredBadge}</div>`
-    : `<div class="project-image ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="lazy" decoding="async" alt="${missing ? '' : fr[altKey]}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'}>${missing ? t('portfolio.screenshotMissing', 'span', 'class="screenshot-status"') : ''}${featuredBadge}</div>`;
-  const chips = isFeatured && Array.isArray(project.highlights)
-    ? `<div class="project-highlights">${project.highlights.slice(0, 4).map(h => `<span>${h}</span>`).join('')}</div>`
-    : '';
-  return `<article class="project-card reveal${isFeatured ? ' is-featured' : ''}" data-project="${project.id}" data-categories="${filters}" aria-labelledby="project-name-${project.id}">${media}<div class="project-content">${t(project.category, 'span', 'class="project-category"')}<h3 class="project-title" id="project-name-${project.id}">${heading}</h3>${t('project.' + project.id + '.description', 'p')}${chips}<a class="project-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-labelledby="project-preview-${project.id} project-name-${project.id} portfolio-new-tab">${t('portfolio.view', 'span', 'id="project-preview-' + project.id + '"')}${icon('external')}</a></div></article>`;
+// Build truthful, verified JSON-LD structured data without fake ratings, reviews, prices, or street addresses.
+const buildJsonLd = (locale, dict) => {
+  const canonical = SITE_URL + locale.path;
+  const orgId = `${SITE_URL}/#organization`;
+  const websiteId = `${SITE_URL}/#website`;
+  const serviceCatalog = [
+    { name: dict['service.landing'], description: dict['service.landing.description'] },
+    { name: dict['service.business'], description: dict['service.business.description'] },
+    { name: dict['service.ecommerce'], description: dict['service.ecommerce.description'] },
+    { name: dict['service.digitalMenu'], description: dict['service.digitalMenu.description'] },
+    { name: dict['service.custom'], description: dict['service.custom.description'] }
+  ];
+
+  const breadcrumbs = locale.code === 'fr'
+    ? [
+        { '@type': 'ListItem', position: 1, name: dict['breadcrumb.home'], item: `${SITE_URL}/` }
+      ]
+    : [
+        { '@type': 'ListItem', position: 1, name: 'Stackova', item: `${SITE_URL}/` },
+        { '@type': 'ListItem', position: 2, name: dict['breadcrumb.lang'], item: canonical }
+      ];
+
+  const graph = [
+    {
+      '@type': 'Organization',
+      '@id': orgId,
+      name: 'Stackova',
+      url: `${SITE_URL}/`,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/assets/images/stackova-icon.png`,
+        width: 192,
+        height: 192
+      },
+      image: `${SITE_URL}/assets/images/og-stackova.jpg`,
+      description: dict['meta.description'],
+      telephone: `+${phone}`,
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: `+${phone}`,
+        contactType: 'sales',
+        availableLanguage: ['French', 'Arabic', 'English'],
+        areaServed: 'MA'
+      },
+      areaServed: {
+        '@type': 'Country',
+        name: 'Morocco'
+      }
+    },
+    {
+      '@type': 'WebSite',
+      '@id': websiteId,
+      name: 'Stackova',
+      url: `${SITE_URL}/`,
+      inLanguage: ['fr-MA', 'ar-MA', 'en'],
+      publisher: { '@id': orgId }
+    },
+    {
+      '@type': 'WebPage',
+      '@id': `${canonical}#webpage`,
+      url: canonical,
+      name: dict['meta.title'],
+      description: dict['meta.description'],
+      inLanguage: locale.inLanguage,
+      isPartOf: { '@id': websiteId },
+      about: { '@id': orgId },
+      primaryImageOfPage: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/assets/images/og-stackova.jpg`,
+        width: 1200,
+        height: 630
+      }
+    },
+    {
+      '@type': 'Service',
+      name: dict['services.title'],
+      description: dict['services.description'],
+      provider: { '@id': orgId },
+      serviceType: serviceCatalog.map(s => s.name),
+      areaServed: {
+        '@type': 'Country',
+        name: 'Morocco'
+      },
+      hasOfferCatalog: {
+        '@type': 'OfferCatalog',
+        name: dict['services.label'],
+        itemListElement: serviceCatalog.map(s => ({
+          '@type': 'Offer',
+          itemOffered: {
+            '@type': 'Service',
+            name: s.name,
+            description: s.description
+          }
+        }))
+      }
+    },
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: breadcrumbs
+    }
+  ];
+
+  return JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
 };
 
-// Carousel follows strict priority ranking: STACKOVR COD AI (#1, featured) is centered by default on initial load.
-const orderedProjects = projects;
+const renderPage = locale => {
+  const dict = allTranslations[locale.code];
+  const canonical = SITE_URL + locale.path;
+  const ogImageUrl = `${SITE_URL}/assets/images/og-stackova.jpg`;
 
-const renderSlide = (project, index) => {
-  const isCodAi = project.previewType === 'cod-ai-ui';
-  const missing = !project.screenshot && !isCodAi;
-  const image = project.screenshot || 'assets/images/portfolio/screenshot-unavailable.svg';
-  const altKey = 'project.' + project.id + '.screenshot';
-  const isFeatured = project.featured === true;
-  const heading = project.titleKey
-    ? `<bdi data-i18n="${project.titleKey}">${fr[project.titleKey]}</bdi>`
-    : `<bdi dir="ltr">${project.name}</bdi>`;
-  const featuredBadge = isFeatured
-    ? `<span class="featured-badge is-slide">${icon('star')}<span data-i18n="portfolio.featuredBadge">${fr['portfolio.featuredBadge']}</span></span>`
+  const t = (key, tag = 'span', attrs = '') => `<${tag} data-i18n="${key}"${attrs ? ' ' + attrs : ''}>${dict[key]}</${tag}>`;
+  const ids = ['home', 'services', 'why-us', 'portfolio', 'process', 'faq', 'contact'];
+  const navkeys = ['home', 'services', 'why', 'portfolio', 'process', 'faq', 'contact'];
+  const nav = () => ids.map((id, i) => t('nav.' + navkeys[i], 'a', `href="#${id}"`)).join('');
+  const brand = (withTag = false) => `<span class="brand" dir="ltr"><img src="/assets/images/stackova-icon.png" width="44" height="44" alt=""><span class="brand-text"><span class="brand-word">Stack<span>ova</span></span>${withTag ? t('brand.tagline', 'span', 'class="brand-tagline"') : ''}</span></span>`;
+  const sectionLineHeading = (labelKey, cls = '') => `<div class="section-line-heading ${cls}"><span class="heading-line" aria-hidden="true"></span>${t(labelKey, 'h2')}<span class="heading-line" aria-hidden="true"></span></div>`;
+  const serviceTypes = ['landing', 'business', 'ecommerce', 'web', 'mobile', 'other'];
+  const field = (id, key, type = 'text') => `<label class="field" for="${id}">${t(key)}<input id="${id}" name="${id}" type="${type}" required autocomplete="${id === 'name' ? 'name' : 'off'}" maxlength="${id === 'name' ? 100 : 160}" aria-describedby="${id}-error"><span id="${id}-error" class="field-error" aria-live="polite"></span></label>`;
+
+  const langSwitch = ['ar', 'fr', 'en'].map(code => {
+    const target = LOCALES.find(l => l.code === code);
+    const active = code === locale.code;
+    return `<a href="${target.path}" data-lang="${code}" lang="${code}"${active ? ' aria-current="page"' : ''}>${code.toUpperCase()}</a>`;
+  }).join('');
+
+  const hreflangLinks = [
+    ...LOCALES.map(l => `<link rel="alternate" hreflang="${l.hreflang}" href="${SITE_URL}${l.path}">`),
+    `<link rel="alternate" hreflang="x-default" href="${SITE_URL}/">`
+  ].join('');
+
+  const renderProject = project => {
+    const isCodAi = project.previewType === 'cod-ai-ui';
+    const missing = !project.screenshot && !isCodAi;
+    const image = absPath(project.screenshot || 'assets/images/portfolio/screenshot-unavailable.svg');
+    const altKey = 'project.' + project.id + '.screenshot';
+    const filters = (project.filters || []).join(' ');
+    const isFeatured = project.featured === true;
+    const heading = project.titleKey
+      ? `<bdi data-i18n="${project.titleKey}">${dict[project.titleKey]}</bdi>`
+      : `<bdi dir="ltr">${project.name}</bdi>`;
+    const featuredBadge = isFeatured
+      ? `<span class="featured-badge">${icon('star')}<span data-i18n="portfolio.featuredBadge">${dict['portfolio.featuredBadge']}</span></span>`
+      : '';
+    const media = isCodAi
+      ? `<div class="project-image is-cod-ai">${renderCodAiPreview(project, 'card')}${featuredBadge}</div>`
+      : `<div class="project-image ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="lazy" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'}>${missing ? t('portfolio.screenshotMissing', 'span', 'class="screenshot-status"') : ''}${featuredBadge}</div>`;
+    const chips = isFeatured && Array.isArray(project.highlights)
+      ? `<div class="project-highlights">${project.highlights.slice(0, 4).map(h => `<span>${h}</span>`).join('')}</div>`
+      : '';
+    return `<article class="project-card reveal${isFeatured ? ' is-featured' : ''}" data-project="${project.id}" data-categories="${filters}" aria-labelledby="project-name-${project.id}">${media}<div class="project-content">${t(project.category, 'span', 'class="project-category"')}<h3 class="project-title" id="project-name-${project.id}">${heading}</h3>${t('project.' + project.id + '.description', 'p')}${chips}<a class="project-link" href="${project.url}" target="_blank" rel="noopener noreferrer" aria-labelledby="project-preview-${project.id} project-name-${project.id} portfolio-new-tab">${t('portfolio.view', 'span', 'id="project-preview-' + project.id + '"')}${icon('external')}</a></div></article>`;
+  };
+
+  const renderSlide = (project, index) => {
+    const isCodAi = project.previewType === 'cod-ai-ui';
+    const missing = !project.screenshot && !isCodAi;
+    const image = absPath(project.screenshot || 'assets/images/portfolio/screenshot-unavailable.svg');
+    const altKey = 'project.' + project.id + '.screenshot';
+    const isFeatured = project.featured === true;
+    const heading = project.titleKey
+      ? `<bdi data-i18n="${project.titleKey}">${dict[project.titleKey]}</bdi>`
+      : `<bdi dir="ltr">${project.name}</bdi>`;
+    const featuredBadge = isFeatured
+      ? `<span class="featured-badge is-slide">${icon('star')}<span data-i18n="portfolio.featuredBadge">${dict['portfolio.featuredBadge']}</span></span>`
+      : '';
+    const media = isCodAi
+      ? `<div class="cf-media is-cod-ai">${renderCodAiPreview(project, 'slide')}<div class="cf-scrim is-soft" aria-hidden="true"></div>${featuredBadge}</div>`
+      : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="${index < 3 || index === projects.length - 1 ? 'eager' : 'lazy'}" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
+    return `<div class="cf-slide${isFeatured ? ' is-featured' : ''}" data-cf-index="${index}" data-project-id="${project.id}"><div class="cf-card">${media}<div class="cf-overlay">${t(project.category, 'span', 'class="cf-category"')}<h3 class="cf-title">${heading}</h3><a class="cf-cta" href="${project.url}" target="_blank" rel="noopener noreferrer">${t('portfolio.view')} ${icon('external')}</a></div></div></div>`;
+  };
+
+  const portfolioFilters = [
+    ['all', 'portfolio.filter.all'],
+    ['ai-saas', 'portfolio.filter.aiSaas'],
+    ['ecommerce', 'portfolio.filter.ecommerce'],
+    ['landing-pages', 'portfolio.filter.landing'],
+    ['restaurants-cafes', 'portfolio.filter.restaurantsCafes'],
+    ['services', 'portfolio.filter.services'],
+    ['real-estate', 'portfolio.filter.realEstate'],
+    ['transport', 'portfolio.filter.transport']
+  ].map(([id, key], i) => `<button type="button" class="filter-button" data-filter="${id}" aria-pressed="${i === 0 ? 'true' : 'false'}" data-i18n="${key}">${dict[key]}</button>`).join('');
+
+  const genuineReviews = testimonials.filter(item => item.published === true && item.isDemo !== true);
+  const reservedSlots = testimonials.filter(item => item.isDemo === true).slice(0, Math.max(0, 3 - genuineReviews.length));
+  const displayTestimonials = [...genuineReviews, ...reservedSlots];
+  const averageRating = genuineReviews.length > 0
+    ? (genuineReviews.reduce((sum, item) => sum + Math.min(5, Math.max(1, Number(item.rating) || 0)), 0) / genuineReviews.length).toFixed(1)
+    : null;
+
+  const renderStars = (rating, isDemo, labelKey, labelText) => {
+    const count = isDemo ? 0 : Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
+    const stars = Array.from({ length: 5 }, (_, i) => icon('star', `star-icon ${i < count ? 'is-filled' : 'is-empty'}`)).join('');
+    return `<div class="testimonial-stars" role="img"${labelKey ? ` data-i18n-aria="${labelKey}"` : ''} aria-label="${escapeHtml(labelText)}">${stars}</div>`;
+  };
+
+  const renderTestimonial = item => {
+    const isDemo = item.isDemo === true || item.published !== true;
+    const rating = Math.min(5, Math.max(1, Number(item.rating) || 5));
+    const starsLabel = isDemo ? dict['testimonials.starsLabel'] : `${rating} / 5`;
+    const badge = isDemo
+      ? t('testimonials.demoBadge', 'span', 'class="testimonial-badge is-demo"')
+      : (item.verified === true ? t('testimonials.verifiedBadge', 'span', 'class="testimonial-badge is-verified"') : '');
+    const avatar = item.avatar
+      ? `<img${item.avatarCrop ? ' class="is-logo-crop"' : ''} src="${absPath(item.avatar)}" width="52" height="52" loading="lazy" decoding="async" alt="${escapeHtml(item.author || dict[item.authorKey] || '')}">`
+      : `<span class="avatar-placeholder">${icon('user')}</span>`;
+    const author = item.authorKey ? t(item.authorKey, 'div', 'class="testimonial-name"') : `<div class="testimonial-name">${item.author}</div>`;
+    const quote = item.quoteKey ? t(item.quoteKey, 'p', 'class="testimonial-quote"') : `<p class="testimonial-quote">${item.quote}</p>`;
+    const audio = item.audio
+      ? `<div class="testimonial-audio-wrap" data-audio-player><div class="testimonial-audio-header"><span class="testimonial-audio-pill">${icon('whatsapp')}${t('testimonials.audio.badge')}</span></div><audio class="testimonial-audio-element" controls preload="metadata" src="${absPath(item.audio)}" data-i18n-aria="testimonials.audio.label" aria-label="${escapeHtml(dict['testimonials.audio.label'])}"></audio></div>`
+      : '';
+    return `<article class="testimonial-card${isDemo ? ' is-placeholder' : ''}" data-testimonial="${item.id}" data-demo="${String(isDemo)}"><div class="testimonial-top">${badge}${icon('quote', 'testimonial-quote-icon')}</div>${quote}${audio}${renderStars(rating, isDemo, isDemo ? 'testimonials.starsLabel' : '', starsLabel)}<div class="testimonial-footer"><div class="testimonial-avatar">${avatar}</div><div class="testimonial-author-info">${author}<div class="testimonial-meta">${t(item.categoryKey, 'span', 'class="testimonial-category"')}</div></div></div></article>`;
+  };
+
+  const summaryScore = genuineReviews.length > 0 ? `${averageRating} / 5` : '0 / 5';
+  const summaryMeta = genuineReviews.length === 1
+    ? dict['testimonials.summary.one']
+    : (genuineReviews.length > 1 ? dict['testimonials.summary.count'].replace('{count}', String(genuineReviews.length)) : dict['testimonials.summary.none']);
+  const summaryStars = Array.from({ length: 5 }, () => icon('star', `star-icon ${genuineReviews.length > 0 ? 'is-filled' : ''}`)).join('');
+
+  const realStats = [
+    { icon: 'layers', value: String(uniqueProjectsCount), labelKey: 'stats.projects.label', id: 'stat-projects' },
+    { icon: 'globe', value: '3', labelKey: 'stats.languages.label', id: 'stat-languages' },
+    { icon: 'award', value: averageRating ? `${averageRating}/5` : '—', labelKey: 'stats.rating.label', id: 'stat-rating' }
+  ];
+
+  const verificationMeta = googleSiteVerification
+    ? `<meta name="google-site-verification" content="${escapeHtml(googleSiteVerification)}">`
     : '';
-  const media = isCodAi
-    ? `<div class="cf-media is-cod-ai">${renderCodAiPreview(project, 'slide')}<div class="cf-scrim is-soft" aria-hidden="true"></div>${featuredBadge}</div>`
-    : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="${index < 3 || index === orderedProjects.length - 1 ? 'eager' : 'lazy'}" decoding="async" alt="${missing ? '' : fr[altKey]}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
-  return `<div class="cf-slide${isFeatured ? ' is-featured' : ''}" data-cf-index="${index}" data-project-id="${project.id}"><div class="cf-card">${media}<div class="cf-overlay">${t(project.category, 'span', 'class="cf-category"')}<h3 class="cf-title">${heading}</h3><a class="cf-cta" href="${project.url}" target="_blank" rel="noopener noreferrer">${t('portfolio.view')} ${icon('external')}</a></div></div></div>`;
-};
-
-const portfolioFilters = [
-  ['all', 'portfolio.filter.all'],
-  ['ai-saas', 'portfolio.filter.aiSaas'],
-  ['ecommerce', 'portfolio.filter.ecommerce'],
-  ['landing-pages', 'portfolio.filter.landing'],
-  ['restaurants-cafes', 'portfolio.filter.restaurantsCafes'],
-  ['services', 'portfolio.filter.services'],
-  ['real-estate', 'portfolio.filter.realEstate'],
-  ['transport', 'portfolio.filter.transport']
-].map(([id, key], i) => `<button type="button" class="filter-button" data-filter="${id}" aria-pressed="${i === 0 ? 'true' : 'false'}" data-i18n="${key}">${fr[key]}</button>`).join('');
-
-// Testimonials: always keep the verified review first, plus 2 reserved empty slots (total 3 visible on desktop) without inventing fake reviews/ratings.
-const genuineReviews = testimonials.filter(item => item.published === true && item.isDemo !== true);
-const reservedSlots = testimonials.filter(item => item.isDemo === true).slice(0, Math.max(0, 3 - genuineReviews.length));
-const displayTestimonials = [...genuineReviews, ...reservedSlots];
-const averageRating = genuineReviews.length > 0
-  ? (genuineReviews.reduce((sum, item) => sum + Math.min(5, Math.max(1, Number(item.rating) || 0)), 0) / genuineReviews.length).toFixed(1)
-  : null;
-
-const renderStars = (rating, isDemo, labelKey, labelText) => {
-  const count = isDemo ? 0 : Math.min(5, Math.max(0, Math.round(Number(rating) || 0)));
-  const stars = Array.from({ length: 5 }, (_, i) => icon('star', `star-icon ${i < count ? 'is-filled' : 'is-empty'}`)).join('');
-  return `<div class="testimonial-stars" role="img"${labelKey ? ` data-i18n-aria="${labelKey}"` : ''} aria-label="${labelText}">${stars}</div>`;
-};
-
-const renderTestimonial = item => {
-  const isDemo = item.isDemo === true || item.published !== true;
-  const rating = Math.min(5, Math.max(1, Number(item.rating) || 5));
-  const starsLabel = isDemo ? fr['testimonials.starsLabel'] : `${rating} / 5`;
-  const badge = isDemo
-    ? t('testimonials.demoBadge', 'span', 'class="testimonial-badge is-demo"')
-    : (item.verified === true ? t('testimonials.verifiedBadge', 'span', 'class="testimonial-badge is-verified"') : '');
-  const avatar = item.avatar
-    ? `<img${item.avatarCrop ? ' class="is-logo-crop"' : ''} src="${item.avatar}" width="52" height="52" loading="lazy" alt="${item.author || fr[item.authorKey] || ''}">`
-    : `<span class="avatar-placeholder">${icon('user')}</span>`;
-  const author = item.authorKey ? t(item.authorKey, 'div', 'class="testimonial-name"') : `<div class="testimonial-name">${item.author}</div>`;
-  const quote = item.quoteKey ? t(item.quoteKey, 'p', 'class="testimonial-quote"') : `<p class="testimonial-quote">${item.quote}</p>`;
-  const audio = item.audio
-    ? `<div class="testimonial-audio-wrap" data-audio-player><div class="testimonial-audio-header"><span class="testimonial-audio-pill">${icon('whatsapp')}${t('testimonials.audio.badge')}</span></div><audio class="testimonial-audio-element" controls preload="metadata" src="${item.audio}" data-i18n-aria="testimonials.audio.label" aria-label="${fr['testimonials.audio.label']}"></audio></div>`
+  const gaMeta = gaMeasurementId
+    ? `<meta name="ga-measurement-id" content="${escapeHtml(gaMeasurementId)}">`
     : '';
-  return `<article class="testimonial-card${isDemo ? ' is-placeholder' : ''}" data-testimonial="${item.id}" data-demo="${String(isDemo)}"><div class="testimonial-top">${badge}${icon('quote', 'testimonial-quote-icon')}</div>${quote}${audio}${renderStars(rating, isDemo, isDemo ? 'testimonials.starsLabel' : '', starsLabel)}<div class="testimonial-footer"><div class="testimonial-avatar">${avatar}</div><div class="testimonial-author-info">${author}<div class="testimonial-meta">${t(item.categoryKey, 'span', 'class="testimonial-category"')}</div></div></div></article>`;
-};
+  const ogAlternates = locale.ogAlternates
+    .map(alt => `<meta property="og:locale:alternate" content="${alt}">`)
+    .join('');
 
-const summaryScore = genuineReviews.length > 0 ? `${averageRating} / 5` : '0 / 5';
-const summaryMeta = genuineReviews.length === 1
-  ? fr['testimonials.summary.one']
-  : (genuineReviews.length > 1 ? fr['testimonials.summary.count'].replace('{count}', String(genuineReviews.length)) : fr['testimonials.summary.none']);
-const summaryStars = Array.from({ length: 5 }, () => icon('star', `star-icon ${genuineReviews.length > 0 ? 'is-filled' : ''}`)).join('');
-
-const techLaptopSvg = `<svg class="tech-laptop-art" viewBox="0 0 110 82" fill="none" aria-hidden="true"><g transform="rotate(-12 55 41)"><rect x="18" y="10" width="74" height="48" rx="6" fill="#081638" stroke="#93C5FD" stroke-width="2.5"/><rect x="24" y="16" width="62" height="36" rx="3" fill="url(#laptopScreen)"/><path d="M44 30l-7 6 7 6M66 30l7 6-7 6M58 27l-6 18" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M10 58h90l-8 13H18L10 58Z" fill="#DBEAFE" stroke="#60A5FA" stroke-width="1.5"/><rect x="44" y="61" width="22" height="3" rx="1.5" fill="#93C5FD"/></g><defs><linearGradient id="laptopScreen" x1="24" y1="16" x2="86" y2="52" gradientUnits="userSpaceOnUse"><stop stop-color="#003DA5"/><stop offset="1" stop-color="#009DFF"/></linearGradient></defs></svg>`;
-
-const ctaRocketSvg = `<svg class="cta-rocket-art" viewBox="0 0 120 96" fill="none" aria-hidden="true"><path d="M22 72c-8 6-14 14-16 18 5-1 14-6 21-13" fill="#7DD3FC" fill-opacity=".65"/><path d="M28 66c-6 5-10 10-12 14 4-1 10-5 15-10" fill="#FFFFFF" fill-opacity=".85"/><g transform="rotate(42 64 44)"><path d="M64 10c12 14 17 30 16 48H48c-1-18 4-34 16-48Z" fill="#FFFFFF"/><path d="M64 10c12 14 17 30 16 48H64V10Z" fill="#DCEBFF"/><circle cx="64" cy="36" r="8" fill="#0066FF" stroke="#BAE6FD" stroke-width="3"/><path d="M48 45 36 58h12V45Z" fill="#60A5FA"/><path d="M80 45 92 58H80V45Z" fill="#009DFF"/><rect x="52" y="58" width="24" height="5" rx="2.5" fill="#081638"/></g><circle cx="24" cy="24" r="3" fill="#BAE6FD"/><circle cx="102" cy="20" r="2.5" fill="#FFFFFF" fill-opacity=".7"/><circle cx="96" cy="70" r="2" fill="#BAE6FD"/></svg>`;
-
-const realStats = [
-  { icon: 'layers', value: String(uniqueProjectsCount), labelKey: 'stats.projects.label', id: 'stat-projects' },
-  { icon: 'globe', value: '3', labelKey: 'stats.languages.label', id: 'stat-languages' },
-  { icon: 'award', value: averageRating ? `${averageRating}/5` : '—', labelKey: 'stats.rating.label', id: 'stat-rating' }
-];
-
-const html = `<!doctype html>
-<html lang="fr" dir="ltr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><title>${fr['meta.title']}</title><meta name="description" content="${fr['meta.description']}"><meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:title" content="${fr['meta.title']}"><meta property="og:description" content="${fr['meta.description']}"><meta property="og:image" content="assets/images/stackova-logo.png"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${fr['meta.title']}"><meta name="twitter:description" content="${fr['meta.description']}"><meta name="twitter:image" content="assets/images/stackova-logo.png"><link rel="icon" href="favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><link rel="preload" as="image" href="assets/images/founder.png"><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/responsive.css"><link rel="stylesheet" href="css/portfolio.css"><link rel="stylesheet" href="css/testimonials.css"><link rel="stylesheet" href="css/animations.css"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="js/translations.js" defer></script><script src="js/config.js" defer></script><script src="js/main.js" defer></script><script src="js/portfolio.js" defer></script><script src="js/testimonials.js" defer></script><script src="js/contact.js" defer></script><script type="application/ld+json">${JSON.stringify({ '@context': 'https://schema.org', '@type': 'Organization', name: 'Stackova', telephone: '+__WHATSAPP_NUMBER__' })}</script></head>
+  const html = `<!doctype html>
+<html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><meta name="robots" content="index, follow, max-image-preview:large"><title>${escapeHtml(dict['meta.title'])}</title><meta name="description" content="${escapeHtml(dict['meta.description'])}">${verificationMeta}${gaMeta}<link rel="canonical" href="${canonical}">${hreflangLinks}<meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${locale.ogLocale}">${ogAlternates}<meta property="og:title" content="${escapeHtml(dict['meta.title'])}"><meta property="og:description" content="${escapeHtml(dict['meta.description'])}"><meta property="og:image" content="${ogImageUrl}"><meta property="og:image:secure_url" content="${ogImageUrl}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(dict['meta.title'])}"><meta name="twitter:description" content="${escapeHtml(dict['meta.description'])}"><meta name="twitter:image" content="${ogImageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet"><link rel="preload" as="image" href="/assets/images/founder.png" fetchpriority="high"><link rel="stylesheet" href="/css/style.css"><link rel="stylesheet" href="/css/responsive.css"><link rel="stylesheet" href="/css/portfolio.css"><link rel="stylesheet" href="/css/testimonials.css"><link rel="stylesheet" href="/css/animations.css"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="/js/translations.js" defer></script><script src="/js/config.js" defer></script><script src="/js/analytics.js" defer></script><script src="/js/main.js" defer></script><script src="/js/portfolio.js" defer></script><script src="/js/testimonials.js" defer></script><script src="/js/contact.js" defer></script><script type="application/ld+json">${buildJsonLd(locale, dict)}</script></head>
 <body>${t('skip', 'a', 'class="skip-link" href="#main"')}<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>${Object.entries(symbols).map(([name, body]) => `<symbol id="i-${name}" viewBox="0 0 24 24">${body}</symbol>`).join('')}</defs></svg>
 
-<header class="site-header"><div class="container header-inner"><a class="brand-link" href="#home" aria-label="Stackova">${brand(true)}</a><nav id="navigation" class="navigation" aria-label="${fr['nav.label']}" data-i18n-aria="nav.label">${nav()}</nav><div class="header-actions"><div class="language-switch" role="group" data-i18n-aria="languages" aria-label="${fr.languages}"><button type="button" data-lang="ar" lang="ar" aria-pressed="false">AR</button><button type="button" data-lang="fr" lang="fr" aria-pressed="true">FR</button><button type="button" data-lang="en" lang="en" aria-pressed="false">EN</button></div><button class="menu-button icon-button" type="button" aria-controls="navigation" aria-expanded="false" data-i18n-aria="nav.menu" aria-label="${fr['nav.menu']}">${icon('menu')}</button></div></div></header>
+<header class="site-header"><div class="container header-inner"><a class="brand-link" href="#home" aria-label="Stackova">${brand(true)}</a><nav id="navigation" class="navigation" aria-label="${escapeHtml(dict['nav.label'])}" data-i18n-aria="nav.label">${nav()}</nav><div class="header-actions"><div class="language-switch" role="group" data-i18n-aria="languages" aria-label="${escapeHtml(dict.languages)}">${langSwitch}</div><button class="menu-button icon-button" type="button" aria-controls="navigation" aria-expanded="false" data-i18n-aria="nav.menu" aria-label="${escapeHtml(dict['nav.menu'])}">${icon('menu')}</button></div></div></header>
 
 <main id="main">
   <section id="home" class="hero">
@@ -198,16 +378,16 @@ const html = `<!doctype html>
       <div class="hero-grid">
         <div class="hero-copy">
           <span class="eyebrow hero-eyebrow">${icon('rocket')}${t('hero.badge')}</span>
-          <h1>${t('hero.title')}<br><span class="hero-highlight" data-i18n="hero.highlight">${fr['hero.highlight']}</span></h1>
+          <h1>${t('hero.title')}<br><span class="hero-highlight" data-i18n="hero.highlight">${dict['hero.highlight']}</span></h1>
           ${t('hero.description', 'p', 'class="hero-description"')}
           <div class="hero-buttons desktop-hero-buttons">
             <a class="button button-primary" href="#contact">${icon('rocket')}${t('hero.quote')}</a>
-            <a class="button button-outline whatsapp-link" target="_blank" rel="noopener noreferrer" href="https://wa.me/__WHATSAPP_NUMBER__">${icon('whatsapp')}${t('hero.whatsapp')}</a>
+            <a class="button button-outline whatsapp-link" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}">${icon('whatsapp')}${t('hero.whatsapp')}</a>
           </div>
         </div>
         <div class="hero-visual">
           <div class="portrait-blob" aria-hidden="true"></div>
-          <img class="founder" src="assets/images/founder.png" width="1122" height="1402" fetchpriority="high" data-i18n-alt="hero.alt" alt="${fr['hero.alt']}">
+          <img class="founder" src="/assets/images/founder.png" width="720" height="900" fetchpriority="high" decoding="async" data-i18n-alt="hero.alt" alt="${escapeHtml(dict['hero.alt'])}">
           <span class="floating-tech tech-chip-1" aria-hidden="true">${icon('code')}</span>
           <span class="floating-tech tech-chip-2" aria-hidden="true">${icon('layers')}</span>
           <span class="floating-tech tech-chip-3" aria-hidden="true">${icon('shield')}</span>
@@ -220,13 +400,13 @@ const html = `<!doctype html>
         <span class="hero-pill">${icon('shield')}${t('hero.pill.3')}</span>
       </div>
 
-      <div class="stats-bar" role="region" data-i18n-aria="stats.label" aria-label="${fr['stats.label']}">
+      <div class="stats-bar" role="region" data-i18n-aria="stats.label" aria-label="${escapeHtml(dict['stats.label'])}">
         ${realStats.map(s => `<div class="stat-item">${icon(s.icon)}<strong class="stat-value" id="${s.id}" dir="ltr">${s.value}</strong>${t(s.labelKey, 'span', 'class="stat-label"')}</div>`).join('')}
       </div>
 
       <div class="hero-buttons mobile-hero-buttons">
         <a class="button button-primary" href="#contact">${icon('rocket')}${t('hero.quote')}</a>
-        <a class="button button-outline whatsapp-link" target="_blank" rel="noopener noreferrer" href="https://wa.me/__WHATSAPP_NUMBER__">${icon('whatsapp')}${t('hero.whatsapp')}</a>
+        <a class="button button-outline whatsapp-link" target="_blank" rel="noopener noreferrer" href="https://wa.me/${phone}">${icon('whatsapp')}${t('hero.whatsapp')}</a>
       </div>
     </div>
   </section>
@@ -262,7 +442,7 @@ const html = `<!doctype html>
         ${techLaptopSvg}
         ${t('tech.title', 'h2', 'id="tech-heading" class="tech-title"')}
       </div>
-      <div class="tech-marquee" role="region" data-i18n-aria="tech.label" aria-label="${fr['tech.label']}">
+      <div class="tech-marquee" role="region" data-i18n-aria="tech.label" aria-label="${escapeHtml(dict['tech.label'])}">
         <div class="tech-track">
           ${techIcons.map(item => renderTechTile(item, false)).join('')}
           ${techIcons.map(item => renderTechTile(item, true)).join('')}
@@ -294,33 +474,33 @@ const html = `<!doctype html>
       </div>
     </div>
 
-    <div class="coverflow-wrap" role="region" data-i18n-aria="portfolio.carouselLabel" aria-label="${fr['portfolio.carouselLabel']}">
-      <button type="button" class="cf-arrow cf-prev" data-i18n-aria="portfolio.prev" aria-label="${fr['portfolio.prev']}">${icon('chevron-left')}</button>
+    <div class="coverflow-wrap" role="region" data-i18n-aria="portfolio.carouselLabel" aria-label="${escapeHtml(dict['portfolio.carouselLabel'])}">
+      <button type="button" class="cf-arrow cf-prev" data-i18n-aria="portfolio.prev" aria-label="${escapeHtml(dict['portfolio.prev'])}">${icon('chevron-left')}</button>
       <div class="cf-stage" tabindex="0">
         <div class="cf-track">
-          ${orderedProjects.map(renderSlide).join('')}
+          ${projects.map(renderSlide).join('')}
         </div>
       </div>
-      <button type="button" class="cf-arrow cf-next" data-i18n-aria="portfolio.next" aria-label="${fr['portfolio.next']}">${icon('chevron-right')}</button>
+      <button type="button" class="cf-arrow cf-next" data-i18n-aria="portfolio.next" aria-label="${escapeHtml(dict['portfolio.next'])}">${icon('chevron-right')}</button>
     </div>
 
     <div class="cf-pagination">
-      <div class="cf-dots" role="tablist" data-i18n-aria="portfolio.carouselLabel" aria-label="${fr['portfolio.carouselLabel']}">
-        ${orderedProjects.map((p, idx) => `<button type="button" class="cf-dot" role="tab" data-cf-dot="${idx}" aria-selected="${idx === 0 ? 'true' : 'false'}" aria-label="${fr['portfolio.slideLabel']} ${p.name}"></button>`).join('')}
+      <div class="cf-dots" role="tablist" data-i18n-aria="portfolio.carouselLabel" aria-label="${escapeHtml(dict['portfolio.carouselLabel'])}">
+        ${projects.map((p, idx) => `<button type="button" class="cf-dot" role="tab" data-cf-dot="${idx}" aria-selected="${idx === 0 ? 'true' : 'false'}" aria-label="${escapeHtml(dict['portfolio.slideLabel'] + ' ' + p.name)}"></button>`).join('')}
       </div>
-      <span id="cf-counter" class="cf-counter" dir="ltr" aria-live="polite">1 / ${orderedProjects.length}</span>
+      <span id="cf-counter" class="cf-counter" dir="ltr" aria-live="polite">1 / ${projects.length}</span>
     </div>
 
     <div class="container portfolio-gallery-action">
       <button type="button" id="portfolio-toggle" class="button button-primary portfolio-all-btn" aria-expanded="false" aria-controls="portfolio-gallery-panel">
-        <span class="portfolio-toggle-label" data-i18n="portfolio.viewAll">${fr['portfolio.viewAll']}</span>
+        <span class="portfolio-toggle-label" data-i18n="portfolio.viewAll">${dict['portfolio.viewAll']}</span>
         ${icon('grid')}
       </button>
     </div>
 
     <div class="container portfolio-gallery-panel" id="portfolio-gallery-panel" hidden>
-      <div class="portfolio-filters" role="group" data-i18n-aria="portfolio.filter.label" aria-label="${fr['portfolio.filter.label']}">${portfolioFilters}</div>
-      <p id="portfolio-count" class="portfolio-count" aria-live="polite">${fr['portfolio.countAll'].replace('{total}', String(uniqueProjectsCount))}</p>
+      <div class="portfolio-filters" role="group" data-i18n-aria="portfolio.filter.label" aria-label="${escapeHtml(dict['portfolio.filter.label'])}">${portfolioFilters}</div>
+      <p id="portfolio-count" class="portfolio-count" aria-live="polite">${dict['portfolio.countAll'].replace('{total}', String(uniqueProjectsCount))}</p>
       ${t('portfolio.newTab', 'span', 'id="portfolio-new-tab" class="portfolio-sr-only"')}
       <div class="portfolio-grid">${projects.map(renderProject).join('')}</div>
     </div>
@@ -339,10 +519,10 @@ const html = `<!doctype html>
           ${displayTestimonials.map(renderTestimonial).join('')}
         </div>
       </div>
-      <div class="testimonials-controls" role="group" data-i18n-aria="testimonials.controlsLabel" aria-label="${fr['testimonials.controlsLabel']}">
-        <button type="button" class="testimonial-nav testimonial-prev" data-i18n-aria="testimonials.prev" aria-label="${fr['testimonials.prev']}" disabled>${icon('chevron')}</button>
+      <div class="testimonials-controls" role="group" data-i18n-aria="testimonials.controlsLabel" aria-label="${escapeHtml(dict['testimonials.controlsLabel'])}">
+        <button type="button" class="testimonial-nav testimonial-prev" data-i18n-aria="testimonials.prev" aria-label="${escapeHtml(dict['testimonials.prev'])}" disabled>${icon('chevron')}</button>
         <div class="testimonials-dots"></div>
-        <button type="button" class="testimonial-nav testimonial-next" data-i18n-aria="testimonials.next" aria-label="${fr['testimonials.next']}">${icon('chevron')}</button>
+        <button type="button" class="testimonial-nav testimonial-next" data-i18n-aria="testimonials.next" aria-label="${escapeHtml(dict['testimonials.next'])}">${icon('chevron')}</button>
       </div>
     </div>
   </section>
@@ -373,14 +553,14 @@ const html = `<!doctype html>
       <form id="quote-form" novalidate>
         <div class="form-row">${field('name', 'form.name')}${field('contact-detail', 'form.contact')}</div>
         <div class="form-row">
-          <label class="field" for="project-type">${t('form.type')}<select id="project-type" name="type" required aria-describedby="project-type-error"><option value="" data-i18n="form.choose">${fr['form.choose']}</option>${serviceTypes.map(x => t('service.' + x, 'option', `value="${x}"`)).join('')}</select><span id="project-type-error" class="field-error" aria-live="polite"></span></label>
+          <label class="field" for="project-type">${t('form.type')}<select id="project-type" name="type" required aria-describedby="project-type-error"><option value="" data-i18n="form.choose">${dict['form.choose']}</option>${serviceTypes.map(x => t('service.' + x, 'option', `value="${x}"`)).join('')}</select><span id="project-type-error" class="field-error" aria-live="polite"></span></label>
           <label class="field" for="budget">${t('form.budget')}<select id="budget" name="budget">${[0, 1, 2, 3, 4].map(n => t('form.budget' + n, 'option', `value="${n}"`)).join('')}</select></label>
         </div>
-        <label class="field" for="message">${t('form.message')}<textarea id="message" name="message" rows="3" required maxlength="2000" data-i18n-placeholder="form.placeholder" placeholder="${fr['form.placeholder']}" aria-describedby="message-error"></textarea><span id="message-error" class="field-error" aria-live="polite"></span></label>
+        <label class="field" for="message">${t('form.message')}<textarea id="message" name="message" rows="3" required maxlength="2000" data-i18n-placeholder="form.placeholder" placeholder="${escapeHtml(dict['form.placeholder'])}" aria-describedby="message-error"></textarea><span id="message-error" class="field-error" aria-live="polite"></span></label>
         <button class="button button-primary submit-button" type="submit">${icon('whatsapp')}${t('form.submit')}</button>
         ${t('form.note', 'p', 'class="form-note"')}
         <p id="form-status" role="status"></p>
-        <a id="message-fallback" class="message-fallback" target="_blank" rel="noopener noreferrer" hidden data-i18n="form.open">${fr['form.open']}</a>
+        <a id="message-fallback" class="message-fallback" target="_blank" rel="noopener noreferrer" hidden data-i18n="form.open">${dict['form.open']}</a>
       </form>
     </section>
   </div>
@@ -392,7 +572,7 @@ const html = `<!doctype html>
         ${t('cta.title', 'h2', 'id="cta-heading"')}
         ${t('cta.description', 'p')}
       </div>
-      <a class="cta-whatsapp-btn whatsapp-link" href="https://wa.me/__WHATSAPP_NUMBER__" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}${t('cta.button')}</a>
+      <a class="cta-whatsapp-btn whatsapp-link" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}${t('cta.button')}</a>
     </div>
   </section>
 </main>
@@ -400,17 +580,50 @@ const html = `<!doctype html>
 <footer class="site-footer">
   <div class="container footer-grid">
     <div class="footer-brand-col"><a class="brand-link" href="#home">${brand(true)}</a>${t('footer.description', 'p', 'class="footer-description"')}</div>
-    <nav class="footer-nav" aria-label="Stackova">${['home', 'services', 'portfolio', 'faq'].map(x => t('nav.' + x, 'a', `href="#${x}"`)).join('')}</nav>
-    <div class="footer-contact"><a class="whatsapp-link" href="https://wa.me/__WHATSAPP_NUMBER__" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}<bdi dir="ltr">__PHONE_DISPLAY__</bdi></a>${t('footer.location', 'p')}</div>
+    <nav class="footer-nav" aria-label="${escapeHtml(dict['nav.label'])}">${['home', 'services', 'portfolio', 'faq'].map(x => t('nav.' + x, 'a', `href="#${x}"`)).join('')}</nav>
+    <div class="footer-contact"><a class="whatsapp-link" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}<bdi dir="ltr">${phoneDisplay}</bdi></a>${t('footer.location', 'p')}</div>
   </div>
   <div class="container copyright">© <span id="year">2026</span> Stackova · ${t('footer.rights')}</div>
 </footer>
 
-<a class="floating-whatsapp whatsapp-link" href="https://wa.me/__WHATSAPP_NUMBER__" target="_blank" rel="noopener noreferrer" data-i18n-aria="whatsapp" aria-label="${fr.whatsapp}">${icon('whatsapp')}</a>
+<a class="floating-whatsapp whatsapp-link" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer" data-i18n-aria="whatsapp" aria-label="${escapeHtml(dict.whatsapp)}">${icon('whatsapp')}</a>
 </body></html>`;
 
-fs.writeFileSync(
-  path.join(root, 'index.html'),
-  html.replaceAll('__WHATSAPP_NUMBER__', phone).replaceAll('__PHONE_DISPLAY__', phoneDisplay)
-);
-console.log('Built index.html with redesigned mobile-first layout.');
+  const outPath = path.join(root, locale.outFile);
+  fs.mkdirSync(path.dirname(outPath), { recursive: true });
+  fs.writeFileSync(outPath, html);
+  console.log(`Built ${locale.outFile} (${canonical})`);
+};
+
+for (const locale of LOCALES) renderPage(locale);
+
+// Auto-generate sitemap.xml with only canonical, public, indexable URLs and reciprocal hreflang alternates.
+const today = new Date().toISOString().slice(0, 10);
+const altLinksXml = [
+  ...LOCALES.map(l => `    <xhtml:link rel="alternate" hreflang="${l.hreflang}" href="${SITE_URL}${l.path}"/>`),
+  `    <xhtml:link rel="alternate" hreflang="x-default" href="${SITE_URL}/"/>`
+].join('\n');
+
+const sitemapXml = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:xhtml="http://www.w3.org/1999/xhtml">
+${LOCALES.map(l => `  <url>
+    <loc>${SITE_URL}${l.path}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>${l.code === 'fr' ? '1.0' : '0.9'}</priority>
+${altLinksXml}
+  </url>`).join('\n')}
+</urlset>
+`;
+fs.writeFileSync(path.join(root, 'sitemap.xml'), sitemapXml);
+console.log('Built sitemap.xml');
+
+// Auto-generate robots.txt referencing the official canonical sitemap.
+const robotsTxt = `User-agent: *
+Allow: /
+
+Sitemap: ${SITE_URL}/sitemap.xml
+`;
+fs.writeFileSync(path.join(root, 'robots.txt'), robotsTxt);
+console.log('Built robots.txt');

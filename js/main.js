@@ -2,8 +2,15 @@
   const root = document.documentElement;
   const menu = document.querySelector('.menu-button');
   const navigation = document.querySelector('.navigation');
-  window.currentLanguage = 'fr';
+  const pathLang = /^\/ar(?:\/|$)/.test(location.pathname) ? 'ar' : (/^\/en(?:\/|$)/.test(location.pathname) ? 'en' : null);
+  const initialLang = pathLang || (window.translations[root.lang] ? root.lang : 'fr');
+  window.currentLanguage = initialLang;
   window.t = key => window.translations[window.currentLanguage][key] || key;
+  const track = (name, params) => {
+    if (window.STACKOVA_ANALYTICS && typeof window.STACKOVA_ANALYTICS.track === 'function') {
+      window.STACKOVA_ANALYTICS.track(name, params);
+    }
+  };
   function closeMenu(returnFocus = false) {
     menu.setAttribute('aria-expanded', 'false');
     menu.setAttribute('aria-label', t('nav.menu'));
@@ -14,6 +21,7 @@
   }
   window.setLanguage = lang => {
     if (!window.translations[lang]) return;
+    const previous = window.currentLanguage;
     window.currentLanguage = lang;
     root.lang = lang;
     root.dir = lang === 'ar' ? 'rtl' : 'ltr';
@@ -22,14 +30,42 @@
       document.querySelectorAll(`[data-${data.replace(/[A-Z]/g,m=>'-'+m.toLowerCase())}]`).forEach(el=>el.setAttribute(attr,t(el.dataset[data])));
     }
     document.title = t('meta.title');
-    document.querySelector('meta[name="description"]').content = t('meta.description');
-    for (const prefix of ['og','twitter']) for (const type of ['title','description']) document.querySelector(`meta[${prefix==='og'?'property':'name'}="${prefix}:${type}"]`).content=t('meta.'+type);
-    document.querySelectorAll('[data-lang]').forEach(el => el.setAttribute('aria-pressed', String(el.dataset.lang===lang)));
+    const desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.content = t('meta.description');
+    for (const prefix of ['og','twitter']) {
+      for (const type of ['title','description']) {
+        const meta = document.querySelector(`meta[${prefix==='og'?'property':'name'}="${prefix}:${type}"]`);
+        if (meta) meta.content = t('meta.'+type);
+      }
+    }
+    document.querySelectorAll('[data-lang]').forEach(el => {
+      const active = el.dataset.lang === lang;
+      if (el.tagName === 'A') {
+        if (active) el.setAttribute('aria-current', 'page');
+        else el.removeAttribute('aria-current');
+      } else {
+        el.setAttribute('aria-pressed', String(active));
+      }
+    });
     try { localStorage.setItem('stackova-language', lang); } catch { /* File mode/private browsing may disallow storage. */ }
     closeMenu();
+    if (previous !== lang) track('language_change', { from: previous, to: lang });
     document.dispatchEvent(new CustomEvent('languagechange'));
   };
-  document.querySelectorAll('[data-lang]').forEach(el=>el.addEventListener('click',()=>setLanguage(el.dataset.lang)));
+  document.querySelectorAll('[data-lang]').forEach(el => el.addEventListener('click', e => {
+    const targetLang = el.dataset.lang;
+    if (el.tagName === 'A' && location.protocol !== 'file:') {
+      if (targetLang === window.currentLanguage) {
+        e.preventDefault();
+        return;
+      }
+      try { localStorage.setItem('stackova-language', targetLang); } catch {}
+      track('language_change', { from: window.currentLanguage, to: targetLang });
+      return;
+    }
+    e.preventDefault();
+    setLanguage(targetLang);
+  }));
   menu.addEventListener('click',()=>{
     const open=menu.getAttribute('aria-expanded')!=='true';
     menu.setAttribute('aria-expanded',String(open));
@@ -42,7 +78,14 @@
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menu.getAttribute('aria-expanded')==='true') closeMenu(true);});
   document.addEventListener('click',e=>{if(!e.target.closest('.site-header')) closeMenu();});
   matchMedia('(min-width: 1101px)').addEventListener('change',()=>closeMenu());
-  document.querySelectorAll('[data-service]').forEach(el=>el.addEventListener('click',()=>{document.getElementById('project-type').value=el.dataset.service; document.getElementById('project-type').dispatchEvent(new Event('change'));}));
+  document.querySelectorAll('[data-service]').forEach(el=>el.addEventListener('click',()=>{
+    document.getElementById('project-type').value=el.dataset.service;
+    document.getElementById('project-type').dispatchEvent(new Event('change'));
+    track('service_click', { service: el.dataset.service, lang: window.currentLanguage });
+  }));
+  document.querySelectorAll('[data-portfolio-filter]').forEach(el=>el.addEventListener('click',()=>{
+    track('service_click', { service: el.dataset.portfolioFilter, lang: window.currentLanguage });
+  }));
   document.querySelectorAll('.faq-item button').forEach(button=>button.addEventListener('click',()=>{
     const open=button.getAttribute('aria-expanded')!=='true';
     document.querySelectorAll('.faq-item button').forEach(other=>{
@@ -65,6 +108,4 @@
     document.querySelectorAll('.reveal').forEach(el=>{el.classList.add('will-reveal');observer.observe(el);});
   }
   document.getElementById('year').textContent=new Date().getFullYear();
-  let lang='fr'; try{lang=localStorage.getItem('stackova-language')||'fr';}catch{}
-  setLanguage(window.translations[lang]?lang:'fr');
 })();

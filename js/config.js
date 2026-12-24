@@ -1,3 +1,10 @@
-// Confirmed business number, in international format without + or spaces.
-// Run `node scripts/build.mjs` after changing it to refresh static fallback links.
-window.STACKOVA_CONFIG = Object.freeze({ whatsapp: '212708978645' });
+// Single source of truth for site identity, verified WhatsApp number, and optional SEO/analytics IDs.
+// Run `node scripts/build.mjs` after changing these values to refresh generated HTML, sitemap, and robots.txt.
+window.STACKOVA_CONFIG = Object.freeze({
+  siteUrl: 'https://www.stackovr.com',
+  whatsapp: '212708978645',
+  // Set only when verified in Google Search Console (or use GOOGLE_SITE_VERIFICATION env var at build time).
+  googleSiteVerification: '',
+  // Set only with a real GA4 Measurement ID (G-XXXXXXXXXX) AND an active consent banner/choice.
+  gaMeasurementId: ''
+});

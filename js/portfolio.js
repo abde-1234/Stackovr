@@ -312,11 +312,32 @@
     updateCount(shown);
   }
 
+  const trackPortfolio = (name, params) => {
+    if (window.STACKOVA_ANALYTICS && typeof window.STACKOVA_ANALYTICS.track === 'function') {
+      window.STACKOVA_ANALYTICS.track(name, params);
+    }
+  };
+
   if (toggleBtn) {
     toggleBtn.addEventListener('click', () => {
-      setGalleryOpen(!galleryOpen, !galleryOpen);
+      const nextOpen = !galleryOpen;
+      setGalleryOpen(nextOpen, nextOpen);
+      trackPortfolio('view_all_projects', { expanded: nextOpen, lang: window.currentLanguage || 'fr' });
     });
   }
+
+  document.querySelectorAll('#portfolio .cf-cta, #portfolio .project-link').forEach(link => {
+    link.addEventListener('click', () => {
+      const slide = link.closest('.cf-slide');
+      const card = link.closest('.project-card');
+      const projectId = (slide && slide.dataset.projectId) || (card && card.dataset.project) || '';
+      trackPortfolio('project_view', {
+        project_id: projectId,
+        source: slide ? 'carousel' : 'gallery',
+        lang: window.currentLanguage || 'fr'
+      });
+    });
+  });
 
   filterButtons.forEach(button => {
     button.addEventListener('click', () => applyFilter(button.dataset.filter));
@@ -341,7 +362,7 @@
       const preview = image.closest('.project-image, .cf-media');
       if (!preview || preview.classList.contains('is-placeholder')) return;
       preview.classList.add('is-placeholder');
-      image.src = 'assets/images/portfolio/screenshot-unavailable.svg';
+      image.src = '/assets/images/portfolio/screenshot-unavailable.svg';
       image.alt = '';
       image.removeAttribute('data-i18n-alt');
       if (preview.classList.contains('project-image')) {
