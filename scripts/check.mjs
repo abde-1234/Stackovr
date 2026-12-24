@@ -313,8 +313,12 @@ test('vercel.json configures permanent domain redirects without affecting previe
   assert.equal(vercel.cleanUrls, true);
   assert.equal(vercel.trailingSlash, false);
   assert.ok(Array.isArray(vercel.redirects));
-  const apex = vercel.redirects.find(r => r.has?.some(h => h.type === 'host' && h.value === 'stackovr.com'));
-  const legacy = vercel.redirects.find(r => r.has?.some(h => h.type === 'host' && h.value === 'stackovr.vercel.app'));
-  assert.ok(apex && apex.permanent === true && apex.destination === 'https://www.stackovr.com/:path*');
-  assert.ok(legacy && legacy.permanent === true && legacy.destination === 'https://www.stackovr.com/:path*');
+  for (const host of ['stackovr.com', 'stackovr.vercel.app']) {
+    const rootRule = vercel.redirects.find(r => r.source === '/' && r.has?.some(h => h.type === 'host' && h.value === host));
+    const pathRule = vercel.redirects.find(r => r.source === '/:path*' && r.has?.some(h => h.type === 'host' && h.value === host));
+    assert.ok(rootRule && rootRule.permanent === true && rootRule.destination === 'https://www.stackovr.com/', `${host} root redirect`);
+    assert.ok(pathRule && pathRule.permanent === true && pathRule.destination === 'https://www.stackovr.com/:path*', `${host} wildcard redirect`);
+  }
+  const notFound = source('404.html');
+  assert.ok(notFound.includes('content="noindex, follow"'), '404.html must be noindex, follow');
 });

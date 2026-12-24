@@ -51,7 +51,7 @@ app.get('/', (req, res) => {
 
 // Return a real HTTP 404 status for unknown routes instead of a soft 404
 app.use((req, res) => {
-  res.status(404).type('text/plain; charset=utf-8').send('404 Not Found');
+  res.status(404).sendFile(path.join(rootDir, '404.html'));
 });
 
 app.listen(PORT, HOST, () => {
