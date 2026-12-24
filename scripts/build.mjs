@@ -656,7 +656,7 @@ const renderPage = locale => {
     <nav class="footer-nav" aria-label="${escapeHtml(dict['nav.label'])}">${['home', 'services', 'portfolio', 'faq'].map(x => t('nav.' + x, 'a', `href="#${x}"`)).join('')}</nav>
     <div class="footer-contact"><a class="whatsapp-link" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer">${icon('whatsapp')}<bdi dir="ltr">${phoneDisplay}</bdi></a>${t('footer.location', 'p')}</div>
   </div>
-  <div class="container copyright">© <span id="year">2026</span> Stackova · ${t('footer.rights')}</div>
+  <div class="container copyright">© <span id="year">2026</span> Stackova · ${t('footer.rights')} · <button type="button" class="cookie-prefs-btn" data-consent-open data-i18n="consent.footer">${dict['consent.footer']}</button></div>
 </footer>
 
 <a class="floating-whatsapp whatsapp-link" href="https://wa.me/${phone}" target="_blank" rel="noopener noreferrer" data-i18n-aria="whatsapp" aria-label="${escapeHtml(dict.whatsapp)}">${icon('whatsapp')}</a>

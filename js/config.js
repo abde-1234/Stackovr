@@ -5,6 +5,6 @@ window.STACKOVA_CONFIG = Object.freeze({
   whatsapp: '212708978645',
   // Set only when verified in Google Search Console (or use GOOGLE_SITE_VERIFICATION env var at build time).
   googleSiteVerification: '',
-  // Set only with a real GA4 Measurement ID (G-XXXXXXXXXX) AND an active consent banner/choice.
-  gaMeasurementId: ''
+  // Verified GA4 Web Stream Measurement ID (Stackova Web). Blocked until explicit visitor consent.
+  gaMeasurementId: 'G-BYGBPJVXG8'
 });

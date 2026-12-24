@@ -331,8 +331,12 @@
       const slide = link.closest('.cf-slide');
       const card = link.closest('.project-card');
       const projectId = (slide && slide.dataset.projectId) || (card && card.dataset.project) || '';
+      const entry = projectMap.get(projectId);
+      const rawCategory = entry && entry.category ? String(entry.category).replace(/^portfolio\.category\./, '') : '';
       trackPortfolio('project_view', {
         project_id: projectId,
+        project_name: entry ? entry.name : projectId,
+        project_category: rawCategory,
         source: slide ? 'carousel' : 'gallery',
         lang: window.currentLanguage || 'fr'
       });

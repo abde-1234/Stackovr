@@ -293,19 +293,123 @@ test('Testimonials section sits after Portfolio, uses genuine-only rating math, 
   }
 });
 
-test('Analytics helper stays dormant without real GA4 ID and consent, and strips PII', () => {
-  const appended = [];
-  const sent = [];
-  const sandbox = {
-    window: { gtag: (...args) => sent.push(args) },
-    document: { querySelector: () => null, head: { append: el => appended.push(el) }, createElement: () => ({}) },
-    localStorage: { getItem: () => 'pending', setItem() {} }
-  };
-  vm.runInNewContext(source('js/analytics.js'), sandbox);
-  assert.equal(sandbox.window.STACKOVA_ANALYTICS.enabled, false);
-  sandbox.window.STACKOVA_ANALYTICS.track('contact_form_submit', { project_type: 'web', email: 'secret@example.com' });
-  assert.equal(appended.length, 0);
-  assert.equal(sent.length, 0);
+test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks PII, and supports withdrawal', () => {
+  const cfgCtx = { window: {} };
+  vm.runInNewContext(source('js/config.js'), cfgCtx);
+  assert.equal(cfgCtx.window.STACKOVA_CONFIG.gaMeasurementId, 'G-BYGBPJVXG8');
+
+  for (const page of PAGES) {
+    const html = source(page.file);
+    assert.equal(html.split('<meta name="ga-measurement-id" content="G-BYGBPJVXG8">').length - 1, 1, `${page.file}: single GA4 meta`);
+    assert.ok(!html.includes('googletagmanager.com/gtag/js'), `${page.file}: no hardcoded duplicate gtag script`);
+    assert.ok(html.includes('data-consent-open'), `${page.file}: footer consent preferences button`);
+  }
+
+  function makeAnalyticsSandbox(initialConsent = 'pending') {
+    const store = new Map(initialConsent === 'pending' ? [] : [['stackova-analytics-consent', initialConsent]]);
+    const appended = [];
+    const byId = new Map();
+    const doc = {
+      title: 'Stackova Test',
+      referrer: 'https://www.google.com/search?q=secret',
+      cookie: '_ga=GA1.1.12345; _ga_BYGBPJVXG8=GS1.1.999',
+      documentElement: { lang: 'fr' },
+      body: null,
+      head: { append: el => { appended.push(el); if (el.id) byId.set(el.id, el); } },
+      getElementById: id => byId.get(id) || null,
+      querySelector: sel => (sel === 'meta[name="ga-measurement-id"]' ? { content: 'G-BYGBPJVXG8' } : null),
+      querySelectorAll: () => [],
+      createElement: () => ({}),
+      addEventListener() {}
+    };
+    const sandbox = {
+      URL,
+      window: null,
+      document: doc,
+      location: { origin: 'https://www.stackovr.com', pathname: '/ar', hostname: 'www.stackovr.com', search: '?email=leak@example.com' },
+      localStorage: {
+        getItem: k => store.get(k) || null,
+        setItem: (k, v) => store.set(k, String(v))
+      }
+    };
+    sandbox.window = sandbox;
+    vm.runInNewContext(source('js/analytics.js'), sandbox);
+    return { sandbox, appended, store, doc };
+  }
+
+  // 1. Before consent: ZERO script load, ZERO dataLayer, ZERO events.
+  const pending = makeAnalyticsSandbox('pending');
+  assert.equal(pending.sandbox.STACKOVA_ANALYTICS.enabled, true);
+  assert.equal(pending.sandbox.STACKOVA_ANALYTICS.hasConsent(), false);
+  pending.sandbox.STACKOVA_ANALYTICS.track('whatsapp_click', { placement: 'hero', lang: 'fr' });
+  assert.equal(pending.appended.length, 0);
+  assert.equal(pending.sandbox.dataLayer, undefined);
+
+  // 2. Denied consent: ZERO script load, ZERO events.
+  const denied = makeAnalyticsSandbox('denied');
+  denied.sandbox.STACKOVA_ANALYTICS.track('project_view', { project_name: 'Atlas', lang: 'fr' });
+  assert.equal(denied.appended.length, 0);
+  assert.equal(denied.sandbox.dataLayer, undefined);
+
+  // 3. Explicit grant: SINGLE gtag script, SINGLE clean page_view, ads denied, zero duplicate on repeat grant.
+  pending.sandbox.STACKOVA_ANALYTICS.grantConsent();
+  pending.sandbox.STACKOVA_ANALYTICS.grantConsent();
+  assert.equal(pending.appended.length, 1);
+  assert.equal(pending.appended[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-BYGBPJVXG8');
+  const calls = () => pending.sandbox.dataLayer.map(args => Array.from(args));
+  const consentDefault = calls().find(c => c[0] === 'consent' && c[1] === 'default');
+  assert.equal(consentDefault[2].analytics_storage, 'granted');
+  assert.equal(consentDefault[2].ad_storage, 'denied');
+  assert.equal(consentDefault[2].ad_user_data, 'denied');
+  assert.equal(consentDefault[2].ad_personalization, 'denied');
+  const configCall = calls().find(c => c[0] === 'config');
+  assert.equal(configCall[1], 'G-BYGBPJVXG8');
+  assert.equal(configCall[2].send_page_view, false);
+  assert.equal(configCall[2].allow_google_signals, false);
+  assert.equal(configCall[2].allow_ad_personalization_signals, false);
+  assert.equal(configCall[2].page_location, 'https://www.stackovr.com/ar');
+  assert.equal(configCall[2].page_referrer, 'https://www.google.com/search');
+  assert.equal(calls().filter(c => c[0] === 'event' && c[1] === 'page_view').length, 1);
+
+  // 4. All 7 allowed events work; unknown event and PII keys/values are strictly dropped.
+  const eventSamples = [
+    ['whatsapp_click', { placement: 'hero', lang: 'fr' }],
+    ['contact_form_submit', { project_type: 'ecommerce', budget_range: '2', lang: 'fr', name: 'Ali', email: 'ali@example.com', phone: '+212708978645', message: 'Secret' }],
+    ['project_view', { project_id: 'stackovr-cod-ai', project_name: 'STACKOVR COD AI', project_category: 'aiSaas', source: 'carousel', lang: 'fr' }],
+    ['view_all_projects', { expanded: true, lang: 'fr' }],
+    ['service_click', { service: 'ecommerce', lang: 'fr' }],
+    ['language_change', { from: 'fr', to: 'ar', lang: 'ar' }],
+    ['testimonial_play', { testimonial_id: 'client-audio-1', testimonial_category: 'whatsapp_voice', lang: 'fr' }],
+    ['forbidden_event', { placement: 'hero' }]
+  ];
+  for (const [name, payload] of eventSamples) pending.sandbox.STACKOVA_ANALYTICS.track(name, payload);
+  const tracked = calls().filter(c => c[0] === 'event' && c[1] !== 'page_view');
+  assert.equal(tracked.length, 7);
+  const formEvent = tracked.find(c => c[1] === 'contact_form_submit')[2];
+  assert.deepStrictEqual({ ...formEvent }, { project_type: 'ecommerce', budget_range: '2', lang: 'fr' });
+
+  // Also ensure PII inside an allowed key value (email/URL/phone) is stripped.
+  pending.sandbox.STACKOVA_ANALYTICS.track('project_view', {
+    project_name: 'https://wa.me/212708978645?text=hi',
+    project_category: 'user@example.com',
+    source: '+212 708 978 645',
+    lang: 'fr'
+  });
+  const sanitized = calls().at(-1)[2];
+  assert.deepStrictEqual({ ...sanitized }, { lang: 'fr' });
+
+  // 5. Consent withdrawal disables GA4 immediately and blocks subsequent events.
+  const countBeforeDeny = pending.sandbox.dataLayer.length;
+  pending.sandbox.STACKOVA_ANALYTICS.denyConsent();
+  assert.equal(pending.sandbox['ga-disable-G-BYGBPJVXG8'], true);
+  assert.equal(pending.store.get('stackova-analytics-consent'), 'denied');
+  const countAfterDeny = pending.sandbox.dataLayer.length;
+  assert.equal(countAfterDeny, countBeforeDeny + 1);
+  assert.equal(calls().at(-1)[0], 'consent');
+  assert.equal(calls().at(-1)[1], 'update');
+  assert.equal(calls().at(-1)[2].analytics_storage, 'denied');
+  pending.sandbox.STACKOVA_ANALYTICS.track('whatsapp_click', { placement: 'footer', lang: 'fr' });
+  assert.equal(pending.sandbox.dataLayer.length, countAfterDeny);
 });
 
 test('vercel.json configures permanent domain redirects without affecting preview deployments', () => {

@@ -49,7 +49,7 @@
     });
     try { localStorage.setItem('stackova-language', lang); } catch { /* File mode/private browsing may disallow storage. */ }
     closeMenu();
-    if (previous !== lang) track('language_change', { from: previous, to: lang });
+    if (previous !== lang) track('language_change', { from: previous, to: lang, lang });
     document.dispatchEvent(new CustomEvent('languagechange'));
   };
   document.querySelectorAll('[data-lang]').forEach(el => el.addEventListener('click', e => {
@@ -60,7 +60,7 @@
         return;
       }
       try { localStorage.setItem('stackova-language', targetLang); } catch {}
-      track('language_change', { from: window.currentLanguage, to: targetLang });
+      track('language_change', { from: window.currentLanguage, to: targetLang, lang: targetLang });
       return;
     }
     e.preventDefault();

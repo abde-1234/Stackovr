@@ -311,6 +311,22 @@
       speedBtn.textContent = `${speeds[speedIdx]}x`;
     });
 
+    let playTracked = false;
+    audio.addEventListener('play', () => {
+      if (playTracked) return;
+      playTracked = true;
+      const card = wrap.closest('[data-testimonial]');
+      const testimonialId = card ? card.getAttribute('data-testimonial') || '' : '';
+      if (window.STACKOVA_ANALYTICS && typeof window.STACKOVA_ANALYTICS.track === 'function') {
+        window.STACKOVA_ANALYTICS.track('testimonial_play', {
+          testimonial_id: testimonialId,
+          testimonial_category: 'whatsapp_voice',
+          lang: window.currentLanguage || 'fr'
+        });
+      }
+    });
+    audio.addEventListener('ended', () => { playTracked = false; });
+
     ['loadedmetadata', 'durationchange', 'timeupdate', 'play', 'pause', 'ended'].forEach(ev => {
       audio.addEventListener(ev, syncUI);
     });
