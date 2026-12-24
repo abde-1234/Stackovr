@@ -1,195 +1,356 @@
-// Reusable portfolio project registry, dynamic category filtering, and image error fallback.
-// Project links use native anchors and work without JavaScript.
+// 3D circular Coverflow portfolio carousel + full filterable project gallery.
+// Single source of truth: window.STACKOVA_PROJECTS (injected from assets/projects.json at build time).
 (() => {
-  const projects = [
-    {
-      id: 'elmezyany-bio',
-      title: { fr: 'ELMEZYANY BIO', ar: 'المزياني بيو', en: 'ELMEZYANY BIO' },
-      category: 'portfolio.category.ecommerce',
-      filters: ['websites'],
-      image: 'public/images/portfolio/elmezyany-bio.webp',
-      url: 'https://elmezyany-bio-murex.vercel.app/'
-    },
-    {
-      id: 'ridkoshop',
-      title: { fr: 'Ridko.shop', ar: 'Ridko.shop', en: 'Ridko.shop' },
-      category: 'portfolio.category.ecommerceLanding',
-      filters: ['landing-pages', 'websites'],
-      image: 'public/images/portfolio/ridkoshop.webp',
-      url: 'https://ridkoshop.vercel.app/'
-    },
-    {
-      id: 'mk-care',
-      title: { fr: 'Khadija Moukafih — Garde-Malade', ar: 'خديجة مكافح | مرافقة منزلية', en: 'Khadija Moukafih — Home Care' },
-      category: 'portfolio.category.homeCare',
-      filters: ['landing-pages', 'websites'],
-      image: 'public/images/portfolio/mk-care.webp',
-      url: 'https://mk-care.vercel.app/'
-    },
-    {
-      id: 'clean-dnia',
-      title: { fr: 'Clean Dnia', ar: 'Clean Dnia', en: 'Clean Dnia' },
-      category: 'portfolio.category.servicesLanding',
-      filters: ['landing-pages', 'websites'],
-      image: 'public/images/portfolio/clean-dnia.webp',
-      url: 'https://clian-dnia.vercel.app/'
-    },
-    {
-      id: 'car-morocco-rental',
-      title: { fr: 'Car Morocco Rental', ar: 'Car Morocco Rental', en: 'Car Morocco Rental' },
-      category: 'portfolio.category.carRental',
-      filters: ['websites'],
-      image: 'public/images/portfolio/car-morocco-rental.webp',
-      url: 'https://car-morocco-rental.vercel.app/'
-    },
-    {
-      id: 'dental-clinic',
-      title: { fr: 'Cabinet Dentaire', ar: 'عيادة طب الأسنان', en: 'Dental Clinic' },
-      category: 'portfolio.category.medical',
-      filters: ['landing-pages', 'websites'],
-      image: 'public/images/portfolio/dental-clinic.webp',
-      url: 'https://dental-clinic-zgi2.vercel.app/'
-    },
-    {
-      id: 'sana-dor',
-      title: { fr: 'SANA D’OR Café & Restaurant', ar: 'SANA D’OR مقهى ومطعم', en: 'SANA D’OR Café & Restaurant' },
-      category: 'portfolio.category.digitalMenu',
-      filters: ['digital-menus'],
-      image: 'public/images/portfolio/sana-dor.webp',
-      url: 'https://sana-dor-digital-menu.vercel.app/'
-    },
-    {
-      id: 'atlas-prestige',
-      title: { fr: 'Atlas Prestige Immo', ar: 'أطلس بريستيج للعقارات', en: 'Atlas Prestige Immo' },
-      category: 'portfolio.category.realEstate',
-      filters: ['real-estate', 'websites'],
-      image: 'public/images/portfolio/atlas-prestige.webp',
-      url: 'https://atlas-prestige-immo-xch.vercel.app/'
-    },
-    {
-      id: 'juff',
-      title: { fr: 'Juff Coffee', ar: 'Juff Coffee', en: 'Juff Coffee' },
-      category: 'portfolio.category.cafe',
-      filters: ['digital-menus'],
-      image: 'public/images/projects/juff-coffee.webp',
-      url: 'https://juff-coffee-ma.vercel.app/'
-    },
-    {
-      id: 'embera',
-      title: { fr: 'Embera QR Menu', ar: 'Embera QR Menu', en: 'Embera QR Menu' },
-      category: 'portfolio.category.restaurant',
-      filters: ['digital-menus'],
-      image: 'public/images/projects/embera-qr-menu.webp',
-      url: 'https://embera-qr-menu.vercel.app/'
-    },
-    {
-      id: 'smart',
-      title: { fr: 'Smart QR Menu', ar: 'Smart QR Menu', en: 'Smart QR Menu' },
-      category: 'portfolio.category.cafe',
-      filters: ['digital-menus'],
-      image: 'public/images/projects/smart-qr-menu.webp',
-      url: 'https://smart-qr-menu-sandy.vercel.app/'
-    },
-    {
-      id: 'azuria',
-      title: { fr: 'Azuria QR Menu', ar: 'Azuria QR Menu', en: 'Azuria QR Menu' },
-      category: 'portfolio.category.website',
-      filters: ['digital-menus', 'websites'],
-      image: 'public/images/projects/azuria-qr-menu.webp',
-      url: 'https://azuria-qr-menu.vercel.app/'
-    },
-    {
-      id: 'crispyo',
-      title: { fr: 'Crispyo Digital Menu', ar: 'Crispyo Digital Menu', en: 'Crispyo Digital Menu' },
-      category: 'portfolio.category.food',
-      filters: ['digital-menus'],
-      image: 'public/images/projects/crispyo-menu.webp',
-      url: 'https://crispyo-menu-digitahhl.vercel.app/'
-    }
-  ];
-
-  window.STACKOVA_PROJECTS = Object.freeze(projects);
+  const projects = Array.isArray(window.STACKOVA_PROJECTS) ? window.STACKOVA_PROJECTS : [];
   const projectMap = new Map(projects.map(project => [project.id, project]));
+  const uniqueCount = new Set(projects.map(p => p.url)).size;
 
-  const filterButtons = Array.from(document.querySelectorAll('#portfolio .filter-button[data-filter]'));
-  const grid = document.querySelector('#portfolio .portfolio-grid');
-  const cards = Array.from(document.querySelectorAll('#portfolio .project-card[data-project]'));
-  const toggleWrap = document.getElementById('portfolio-more');
+  // Keep Hero stats counter synchronized with the real unique project count.
+  const statProjects = document.getElementById('stat-projects');
+  if (statProjects && uniqueCount > 0) {
+    statProjects.textContent = String(uniqueCount);
+  }
+
+  // ===== 3D Coverflow Carousel =====
+  const stage = document.querySelector('#portfolio .cf-stage');
+  const slides = Array.from(document.querySelectorAll('#portfolio .cf-slide'));
+  const dotsWrap = document.querySelector('#portfolio .cf-dots');
+  const dots = Array.from(document.querySelectorAll('#portfolio .cf-dot'));
+  const counterEl = document.getElementById('cf-counter');
+  const prevBtn = document.querySelector('#portfolio .cf-prev');
+  const nextBtn = document.querySelector('#portfolio .cf-next');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  const total = slides.length;
+  // Center featured STACKOVR COD AI on initial load (index 0 in priority order).
+  let active = slides.findIndex(s => s.dataset.projectId === 'stackovr-cod-ai');
+  if (active < 0) active = 0;
+
+  let autoplayTimer = null;
+  let isInteracting = false;
+  let pointerStartX = null;
+  let pointerDeltaX = 0;
+  let dragged = false;
+
+  function shortestOffset(index, current, count) {
+    let diff = index - current;
+    if (diff > count / 2) diff -= count;
+    if (diff < -count / 2) diff += count;
+    return diff;
+  }
+
+  function layoutSlides() {
+    if (!stage || total === 0) return;
+    const width = stage.clientWidth || 390;
+    const isMobile = width < 768;
+    const isTablet = width >= 768 && width < 1024;
+    const stepX = isMobile ? Math.round(width * 0.43) : isTablet ? 245 : 285;
+    const outerX = isMobile ? Math.round(width * 0.78) : isTablet ? 430 : 510;
+
+    slides.forEach((slide, idx) => {
+      const diff = shortestOffset(idx, active, total);
+      const abs = Math.abs(diff);
+
+      slide.classList.toggle('is-active', diff === 0);
+      slide.classList.toggle('is-visible', abs <= 2);
+      slide.setAttribute('aria-hidden', String(diff !== 0));
+
+      if (diff === 0) {
+        slide.style.zIndex = '5';
+        slide.style.opacity = '1';
+        slide.style.filter = 'none';
+        slide.style.transform = 'translate(-50%, -50%) translateX(0px) translateZ(60px) rotateY(0deg) scale(1)';
+      } else if (abs === 1) {
+        const dir = diff > 0 ? 1 : -1;
+        slide.style.zIndex = '4';
+        slide.style.opacity = '0.96';
+        slide.style.filter = 'brightness(0.95)';
+        slide.style.transform = `translate(-50%, -50%) translateX(${dir * stepX}px) translateZ(-40px) rotateY(${dir * -15}deg) scale(0.82)`;
+      } else if (abs === 2 && !isMobile) {
+        const dir = diff > 0 ? 1 : -1;
+        slide.style.zIndex = '2';
+        slide.style.opacity = '0.45';
+        slide.style.filter = 'brightness(0.88)';
+        slide.style.transform = `translate(-50%, -50%) translateX(${dir * outerX}px) translateZ(-120px) rotateY(${dir * -24}deg) scale(0.68)`;
+      } else {
+        const dir = diff > 0 ? 1 : -1;
+        slide.style.zIndex = '1';
+        slide.style.opacity = '0';
+        slide.style.filter = 'none';
+        slide.style.transform = `translate(-50%, -50%) translateX(${dir * (outerX + 100)}px) translateZ(-180px) rotateY(${dir * -28}deg) scale(0.6)`;
+      }
+    });
+
+    dots.forEach((dot, idx) => {
+      dot.setAttribute('aria-selected', String(idx === active));
+    });
+
+    if (counterEl) {
+      counterEl.textContent = `${active + 1} / ${total}`;
+    }
+
+    if (dotsWrap && dots[active]) {
+      const targetDot = dots[active];
+      const left = targetDot.offsetLeft - dotsWrap.clientWidth / 2 + targetDot.clientWidth / 2;
+      dotsWrap.scrollTo({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' });
+    }
+  }
+
+  function goToSlide(index) {
+    if (total === 0) return;
+    active = ((index % total) + total) % total;
+    layoutSlides();
+  }
+
+  function step(delta) {
+    goToSlide(active + delta);
+  }
+
+  function stopAutoplay() {
+    if (autoplayTimer) {
+      clearInterval(autoplayTimer);
+      autoplayTimer = null;
+    }
+  }
+
+  function startAutoplay() {
+    stopAutoplay();
+    if (reducedMotion || isInteracting || total <= 1) return;
+    autoplayTimer = setInterval(() => step(1), 4000);
+  }
+
+  function pauseTemporarily() {
+    stopAutoplay();
+    clearTimeout(pauseTemporarily._t);
+    pauseTemporarily._t = setTimeout(() => {
+      isInteracting = false;
+      startAutoplay();
+    }, 5500);
+  }
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      isInteracting = true;
+      step(-1);
+      pauseTemporarily();
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      isInteracting = true;
+      step(1);
+      pauseTemporarily();
+    });
+  }
+
+  dots.forEach((dot, idx) => {
+    dot.addEventListener('click', () => {
+      isInteracting = true;
+      goToSlide(idx);
+      pauseTemporarily();
+    });
+  });
+
+  slides.forEach((slide, idx) => {
+    slide.addEventListener('click', e => {
+      if (dragged) {
+        e.preventDefault();
+        return;
+      }
+      if (idx !== active) {
+        e.preventDefault();
+        isInteracting = true;
+        goToSlide(idx);
+        pauseTemporarily();
+      }
+    });
+  });
+
+  if (stage) {
+    stage.addEventListener('pointerenter', () => {
+      isInteracting = true;
+      stopAutoplay();
+    });
+    stage.addEventListener('pointerleave', () => {
+      isInteracting = false;
+      startAutoplay();
+    });
+    stage.addEventListener('focusin', () => {
+      isInteracting = true;
+      stopAutoplay();
+    });
+    stage.addEventListener('focusout', () => {
+      isInteracting = false;
+      startAutoplay();
+    });
+
+    stage.addEventListener('keydown', e => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        step(-1);
+        pauseTemporarily();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        step(1);
+        pauseTemporarily();
+      }
+    });
+
+    stage.addEventListener('pointerdown', e => {
+      if (e.target.closest('a')) return;
+      pointerStartX = e.clientX;
+      pointerDeltaX = 0;
+      dragged = false;
+      isInteracting = true;
+      stopAutoplay();
+      stage.classList.add('is-dragging');
+    });
+
+    window.addEventListener('pointermove', e => {
+      if (pointerStartX === null) return;
+      pointerDeltaX = e.clientX - pointerStartX;
+      if (Math.abs(pointerDeltaX) > 10) dragged = true;
+    }, { passive: true });
+
+    const finishDrag = () => {
+      if (pointerStartX === null) return;
+      stage.classList.remove('is-dragging');
+      if (Math.abs(pointerDeltaX) >= 42) {
+        step(pointerDeltaX < 0 ? 1 : -1);
+      }
+      pointerStartX = null;
+      pointerDeltaX = 0;
+      setTimeout(() => { dragged = false; }, 60);
+      pauseTemporarily();
+    };
+
+    window.addEventListener('pointerup', finishDrag);
+    window.addEventListener('pointercancel', finishDrag);
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopAutoplay();
+    else startAutoplay();
+  });
+
+  window.addEventListener('resize', layoutSlides, { passive: true });
+  layoutSlides();
+  startAutoplay();
+
+  // ===== Full Filterable Gallery Panel =====
+  const galleryPanel = document.getElementById('portfolio-gallery-panel');
   const toggleBtn = document.getElementById('portfolio-toggle');
-  const MAX_ALL_PREVIEW = 4;
+  const countEl = document.getElementById('portfolio-count');
+  const filterButtons = Array.from(document.querySelectorAll('#portfolio .filter-button[data-filter]'));
+  const cards = Array.from(document.querySelectorAll('#portfolio .project-card[data-project]'));
+  let galleryOpen = false;
   let currentFilter = 'all';
-  let showAll = false;
 
-  function updateToggleUI() {
-    if (!toggleWrap || !toggleBtn) return;
-    const isAll = currentFilter === 'all' && cards.length > MAX_ALL_PREVIEW;
-    toggleWrap.hidden = !isAll;
-    if (!isAll) return;
-    toggleBtn.setAttribute('aria-expanded', String(showAll));
+  function updateCount(shown) {
+    if (!countEl) return;
+    const totalCount = uniqueCount || cards.length;
+    if (currentFilter === 'all') {
+      countEl.textContent = t('portfolio.countAll').replace('{total}', String(totalCount));
+    } else {
+      countEl.textContent = t('portfolio.countFiltered')
+        .replace('{shown}', String(shown))
+        .replace('{total}', String(totalCount));
+    }
+  }
+
+  function updateToggleLabel() {
+    if (!toggleBtn) return;
+    toggleBtn.setAttribute('aria-expanded', String(galleryOpen));
     const labelEl = toggleBtn.querySelector('.portfolio-toggle-label');
-    const key = showAll ? 'portfolio.showLess' : 'portfolio.showMore';
+    const key = galleryOpen ? 'portfolio.hideAll' : 'portfolio.viewAll';
     if (labelEl) {
       labelEl.dataset.i18n = key;
-      labelEl.textContent = showAll ? t(key) : `${t(key)} (${cards.length})`;
+      labelEl.textContent = t(key);
+    }
+    const visibleCards = cards.filter(card => !card.hidden).length;
+    updateCount(visibleCards);
+  }
+
+  function setGalleryOpen(open, scrollIntoView = false) {
+    if (!galleryPanel) return;
+    galleryOpen = open;
+    galleryPanel.hidden = !open;
+    updateToggleLabel();
+    if (open) {
+      cards.forEach(card => {
+        if (!card.hidden && card.classList.contains('will-reveal')) {
+          card.classList.add('is-visible');
+        }
+      });
+      if (scrollIntoView) {
+        galleryPanel.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' });
+      }
     }
   }
 
   function applyFilter(filter) {
-    if (filter !== currentFilter) {
-      showAll = false;
-    }
     currentFilter = filter;
     filterButtons.forEach(button => {
       button.setAttribute('aria-pressed', String(button.dataset.filter === filter));
     });
-
-    const isCompact = filter === 'all' && !showAll && cards.length > MAX_ALL_PREVIEW;
-    if (grid) {
-      if (isCompact) grid.dataset.compact = String(MAX_ALL_PREVIEW);
-      else delete grid.dataset.compact;
-    }
-
-    cards.forEach((card, index) => {
+    let shown = 0;
+    cards.forEach(card => {
       const entry = projectMap.get(card.dataset.project);
-      const categories = entry ? entry.filters : (card.dataset.categories || '').split(/\s+/).filter(Boolean);
-      const matches = filter === 'all' || categories.includes(filter);
-      const visible = matches && (!isCompact || index < MAX_ALL_PREVIEW);
+      const categories = entry && Array.isArray(entry.filters)
+        ? entry.filters
+        : (card.dataset.categories || '').split(/\s+/).filter(Boolean);
+      const visible = filter === 'all' || categories.includes(filter);
       card.hidden = !visible;
-      if (visible && card.classList.contains('will-reveal')) {
-        card.classList.add('is-visible');
+      if (visible) {
+        shown += 1;
+        if (card.classList.contains('will-reveal')) {
+          card.classList.add('is-visible');
+        }
       }
     });
+    updateCount(shown);
+  }
 
-    updateToggleUI();
+  if (toggleBtn) {
+    toggleBtn.addEventListener('click', () => {
+      setGalleryOpen(!galleryOpen, !galleryOpen);
+    });
   }
 
   filterButtons.forEach(button => {
     button.addEventListener('click', () => applyFilter(button.dataset.filter));
   });
 
-  if (toggleBtn) {
-    toggleBtn.addEventListener('click', () => {
-      showAll = !showAll;
-      applyFilter(currentFilter);
+  // Allow service cards (like Digital Menu) to open the full gallery pre-filtered
+  document.querySelectorAll('[data-portfolio-filter]').forEach(link => {
+    link.addEventListener('click', () => {
+      const filter = link.dataset.portfolioFilter;
+      applyFilter(filter);
+      setGalleryOpen(true, true);
     });
-  }
+  });
 
-  document.addEventListener('languagechange', updateToggleUI);
+  document.addEventListener('languagechange', updateToggleLabel);
   applyFilter('all');
+  updateToggleLabel();
 
-  document.querySelectorAll('#portfolio .project-image img').forEach(image => {
+  // Image error fallback for real screenshot images only (ignore COD AI branded logo mark)
+  document.querySelectorAll('#portfolio .project-image:not(.is-cod-ai) img, #portfolio .cf-media:not(.is-cod-ai) img').forEach(image => {
     const showPlaceholder = () => {
-      const preview = image.closest('.project-image');
-      if (preview.classList.contains('is-placeholder')) return;
+      const preview = image.closest('.project-image, .cf-media');
+      if (!preview || preview.classList.contains('is-placeholder')) return;
       preview.classList.add('is-placeholder');
       image.src = 'assets/images/portfolio/screenshot-unavailable.svg';
       image.alt = '';
       image.removeAttribute('data-i18n-alt');
-      const status = document.createElement('span');
-      status.className = 'screenshot-status';
-      status.dataset.i18n = 'portfolio.screenshotMissing';
-      status.textContent = t('portfolio.screenshotMissing');
-      preview.append(status);
+      if (preview.classList.contains('project-image')) {
+        const status = document.createElement('span');
+        status.className = 'screenshot-status';
+        status.dataset.i18n = 'portfolio.screenshotMissing';
+        status.textContent = t('portfolio.screenshotMissing');
+        preview.append(status);
+      }
     };
     image.addEventListener('error', showPlaceholder, { once: true });
     if (image.complete && image.naturalWidth === 0) showPlaceholder();

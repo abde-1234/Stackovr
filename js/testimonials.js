@@ -125,7 +125,7 @@
   function getCardsPerView() {
     let view = 3;
     if (window.innerWidth <= 767) view = 1;
-    else if (window.innerWidth <= 1100) view = 2;
+    else if (window.innerWidth <= 1024) view = 2;
     return Math.min(cards.length || 1, view);
   }
 

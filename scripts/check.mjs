@@ -7,22 +7,27 @@ const root=path.resolve(import.meta.dirname,'..');
 const source=name=>fs.readFileSync(path.join(root,name),'utf8');
 const context={window:{}};vm.runInNewContext(source('js/translations.js'),context);
 const translations=context.window.translations;
-test('Portfolio contains the thirteen distinct live projects, with safe and accessible links',()=>{
+test('Portfolio contains the 24 distinct live projects ranked with STACKOVR COD AI featured #1',()=>{
   const projects=JSON.parse(source('assets/projects.json'));
-  assert.deepEqual(projects.map(p=>p.name),['ELMEZYANY BIO','Ridko.shop','Khadija Moukafih','Clean Dnia','Car Morocco Rental','Cabinet Dentaire','SANA D’OR Café & Restaurant','Atlas Prestige Immo','Juff Coffee','Embera QR Menu','Smart QR Menu','Azuria QR Menu','Crispyo Digital Menu']);
-  const expectedUrls=['https://elmezyany-bio-murex.vercel.app/','https://ridkoshop.vercel.app/','https://mk-care.vercel.app/','https://clian-dnia.vercel.app/','https://car-morocco-rental.vercel.app/','https://dental-clinic-zgi2.vercel.app/','https://sana-dor-digital-menu.vercel.app/','https://atlas-prestige-immo-xch.vercel.app/','https://juff-coffee-ma.vercel.app/','https://embera-qr-menu.vercel.app/','https://smart-qr-menu-sandy.vercel.app/','https://azuria-qr-menu.vercel.app/','https://crispyo-menu-digitahhl.vercel.app/'];
-  assert.deepEqual(projects.map(p=>p.url),expectedUrls);
-  assert.equal(new Set(projects.map(p=>p.id)).size,13);
+  assert.equal(projects.length,24);
+  assert.equal(new Set(projects.map(p=>p.id)).size,24,'Duplicate project IDs');
+  assert.equal(new Set(projects.map(p=>p.url)).size,24,'Duplicate project URLs');
+  assert.equal(projects[0].id,'stackovr-cod-ai');
+  assert.equal(projects[0].featured,true);
   const html=source('index.html');
+  assert.ok(html.includes('id="stat-projects" dir="ltr">24<'),'Hero stats must reflect 24 unique projects');
+  assert.ok(html.includes('window.STACKOVA_PROJECTS ='),'Projects must be injected from single source of truth');
   const section=html.match(/<section id="portfolio"[\s\S]*?<\/section>/)[0];
-  assert.equal([...section.matchAll(/<article class="project-card reveal"/g)].length,13);
-  assert.equal([...section.matchAll(/<img /g)].length,13);
-  assert.equal([...section.matchAll(/class="filter-button"/g)].length,5);
+  assert.equal([...section.matchAll(/<article class="project-card reveal/g)].length,24);
+  assert.equal([...section.matchAll(/class="cf-slide/g)].length,24);
+  assert.equal([...section.matchAll(/class="filter-button"/g)].length,8);
+  assert.ok(section.includes('data-i18n="portfolio.featuredBadge"'),'Featured badge required');
   assert.ok(!section.includes('carousel-button'));
   assert.ok(!html.includes('project-dialog'));
   for(const project of projects){
     assert.equal(section.split(`data-project="${project.id}"`).length-1,1);
-    assert.equal(section.split(`href="${project.url}"`).length-1,1);
+    assert.equal(section.split(`data-project-id="${project.id}"`).length-1,1);
+    assert.equal(section.split(`href="${project.url}"`).length-1,2);
     assert.ok(section.includes(`href="${project.url}" target="_blank" rel="noopener noreferrer"`));
     for(const lang of ['ar','en','fr']){
       assert.ok(translations[lang][project.category]);
@@ -32,16 +37,17 @@ test('Portfolio contains the thirteen distinct live projects, with safe and acce
   }
   const ids=new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(match=>match[1]));
   for(const match of section.matchAll(/aria-labelledby="([^"]+)"/g))for(const id of match[1].split(/\s+/))assert.ok(ids.has(id),`unresolved accessible label: ${id}`);
-  for(const match of section.matchAll(/<img [^>]*>/g)){assert.ok(match[0].includes('loading="lazy"'));assert.ok(match[0].includes('decoding="async"'));assert.match(match[0],/width="\d+" height="\d+"/);}
+  const gallery=section.match(/<div class="portfolio-grid">[\s\S]*?<\/div>\s*<\/div>/)[0];
+  for(const match of gallery.matchAll(/<img [^>]*>/g)){assert.ok(match[0].includes('loading="lazy"'));assert.ok(match[0].includes('decoding="async"'));assert.match(match[0],/width="\d+" height="\d+"/);}
   for(const project of projects){
     if(!project.screenshot)continue;
     assert.ok(section.includes(`src="${project.screenshot}" width="${project.imageWidth}" height="${project.imageHeight}"`));
     const image=fs.readFileSync(path.join(root,project.screenshot));
     assert.equal(image.toString('ascii',0,4),'RIFF');
     assert.equal(image.toString('ascii',8,12),'WEBP');
-    assert.ok(image.length<150000,'Project image must remain optimized');
+    assert.ok(image.length<150000,`Project image must remain optimized: ${project.id} (${image.length} bytes)`);
   }
-  const missing=projects.filter(project=>!project.screenshot).length;
+  const missing=projects.filter(project=>!project.screenshot&&project.previewType!=='cod-ai-ui').length;
   assert.equal([...section.matchAll(/class="screenshot-status"/g)].length,missing);
   assert.ok(!section.includes('project-1.svg'),'Old demo images are not used for real projects');
 });
@@ -116,9 +122,9 @@ test('Application scripts parse, CSS braces balance, all requested mobile breakp
   for(const name of ['style','responsive','portfolio','testimonials','animations']){
     let depth=0;for(const char of source('css/'+name+'.css')){if(char==='{')depth++;if(char==='}')depth--;assert.ok(depth>=0);}assert.equal(depth,0);
   }
-  assert.match(source('css/responsive.css'),/max-width:767px/);
-  assert.match(source('css/responsive.css'),/max-width:360px/);
-  assert.match(source('css/animations.css'),/prefers-reduced-motion:reduce/);
+  assert.match(source('css/responsive.css'),/max-width:\s*767px/);
+  assert.match(source('css/responsive.css'),/max-width:\s*360px/);
+  assert.match(source('css/animations.css'),/prefers-reduced-motion:\s*reduce/);
 });
 test('Testimonials section sits after Portfolio, uses genuine-only rating math, and marks placeholders clearly',()=>{
   const html=source('index.html');

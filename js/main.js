@@ -56,7 +56,7 @@
   const updateScroll=()=>{
     document.querySelector('.site-header').classList.toggle('is-scrolled',scrollY>20);
     let active='home';
-    for(const id of ['home','services','why-us','portfolio','process','faq','contact']) if(document.getElementById(id).getBoundingClientRect().top<=160) active=id;
+    for(const id of ['home','services','why-us','portfolio','process','faq','contact']){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=160) active=id;}
     navigation.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});
   };
   let ticking=false; window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(()=>{updateScroll();ticking=false;});ticking=true;}},{passive:true}); updateScroll();

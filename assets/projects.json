@@ -1,169 +1,669 @@
 [
   {
-    "id": "elmezyany-bio",
-    "name": "ELMEZYANY BIO",
-    "titleKey": "project.elmezyany-bio.title",
-    "url": "https://elmezyany-bio-murex.vercel.app/",
-    "category": "portfolio.category.ecommerce",
+    "id": "stackovr-cod-ai",
+    "priority": 1,
+    "featured": true,
+    "status": "beta",
+    "name": "STACKOVR COD AI",
+    "title": {
+      "ar": "STACKOVR COD AI",
+      "fr": "STACKOVR COD AI",
+      "en": "STACKOVR COD AI"
+    },
+    "titleKey": "project.stackovr-cod-ai.title",
+    "descriptionAr": "منصة ذكية (نسخة تجريبية Beta) لتنظيم طلبات واتساب وتحويلها إلى ملفات Excel منظمة، مع لوحة تحكم لتتبع الطلبات واستعراض خطط الاشتراك.",
+    "descriptionFr": "Plateforme intelligente (version bêta) qui transforme les commandes WhatsApp en fichiers Excel structurés, avec suivi des commandes et aperçu des abonnements.",
+    "url": "https://stackovr-cod-ai-beta-production.up.railway.app/",
+    "category": "portfolio.category.aiSaas",
     "filters": [
-      "websites"
+      "ai-saas"
     ],
-    "screenshot": "public/images/portfolio/elmezyany-bio.webp",
+    "screenshot": "",
+    "previewType": "cod-ai-ui",
+    "brandMark": "assets/images/portfolio/stackovr-cod-ai-mark.svg",
     "imageWidth": 1200,
-    "imageHeight": 896
-  },
-  {
-    "id": "ridkoshop",
-    "name": "Ridko.shop",
-    "url": "https://ridkoshop.vercel.app/",
-    "category": "portfolio.category.ecommerceLanding",
-    "filters": [
-      "landing-pages",
-      "websites"
+    "imageHeight": 750,
+    "technologies": [
+      "Laravel",
+      "Vite",
+      "Gemini AI",
+      "Excel (.xlsx)"
     ],
-    "screenshot": "public/images/portfolio/ridkoshop.webp",
-    "imageWidth": 920,
-    "imageHeight": 590
-  },
-  {
-    "id": "mk-care",
-    "name": "Khadija Moukafih",
-    "titleKey": "project.mk-care.title",
-    "url": "https://mk-care.vercel.app/",
-    "category": "portfolio.category.homeCare",
-    "filters": [
-      "landing-pages",
-      "websites"
-    ],
-    "screenshot": "public/images/portfolio/mk-care.webp",
-    "imageWidth": 326,
-    "imageHeight": 272
-  },
-  {
-    "id": "clean-dnia",
-    "name": "Clean Dnia",
-    "url": "https://clian-dnia.vercel.app/",
-    "category": "portfolio.category.servicesLanding",
-    "filters": [
-      "landing-pages",
-      "websites"
-    ],
-    "screenshot": "public/images/portfolio/clean-dnia.webp",
-    "imageWidth": 1440,
-    "imageHeight": 686
-  },
-  {
-    "id": "car-morocco-rental",
-    "name": "Car Morocco Rental",
-    "url": "https://car-morocco-rental.vercel.app/",
-    "category": "portfolio.category.carRental",
-    "filters": [
-      "websites"
-    ],
-    "screenshot": "public/images/portfolio/car-morocco-rental.webp",
-    "imageWidth": 1440,
-    "imageHeight": 674
-  },
-  {
-    "id": "dental-clinic",
-    "name": "Cabinet Dentaire",
-    "titleKey": "project.dental-clinic.title",
-    "url": "https://dental-clinic-zgi2.vercel.app/",
-    "category": "portfolio.category.medical",
-    "filters": [
-      "landing-pages",
-      "websites"
-    ],
-    "screenshot": "public/images/portfolio/dental-clinic.webp",
-    "imageWidth": 1440,
-    "imageHeight": 900
-  },
-  {
-    "id": "sana-dor",
-    "name": "SANA D’OR Café & Restaurant",
-    "titleKey": "project.sana-dor.title",
-    "url": "https://sana-dor-digital-menu.vercel.app/",
-    "category": "portfolio.category.digitalMenu",
-    "filters": [
-      "digital-menus"
-    ],
-    "screenshot": "public/images/portfolio/sana-dor.webp",
-    "imageWidth": 1440,
-    "imageHeight": 900
+    "highlights": [
+      "IA (démo Gemini)",
+      "WhatsApp → Excel",
+      "Suivi commandes COD",
+      "Historique & plans",
+      "FR / AR"
+    ]
   },
   {
     "id": "atlas-prestige",
+    "priority": 2,
+    "featured": false,
     "name": "Atlas Prestige Immo",
+    "title": {
+      "ar": "أطلس بريستيج للعقارات",
+      "fr": "Atlas Prestige Immo",
+      "en": "Atlas Prestige Immo"
+    },
     "titleKey": "project.atlas-prestige.title",
+    "descriptionAr": "منصة عقارية فاخرة مخصصة للسوق المغربي، تتيح البحث عن العقارات، استخدام الفلاتر المتقدمة والخرائط التفاعلية واستكشاف تفاصيل العقارات.",
+    "descriptionFr": "Plateforme immobilière haut de gamme dédiée au marché marocain, avec recherche de propriétés, filtres avancés, cartes interactives et présentation détaillée des biens.",
     "url": "https://atlas-prestige-immo-xch.vercel.app/",
     "category": "portfolio.category.realEstate",
     "filters": [
       "real-estate",
-      "websites"
+      "services"
     ],
     "screenshot": "public/images/portfolio/atlas-prestige.webp",
     "imageWidth": 1440,
-    "imageHeight": 900
+    "imageHeight": 900,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
   },
   {
-    "id": "juff",
-    "name": "Juff Coffee",
-    "url": "https://juff-coffee-ma.vercel.app/",
-    "category": "portfolio.category.cafe",
+    "id": "elmezyany-bio",
+    "priority": 3,
+    "featured": false,
+    "name": "ELMEZYANY BIO",
+    "title": {
+      "ar": "المزياني بيو | ELMEZYANY BIO",
+      "fr": "ELMEZYANY BIO",
+      "en": "ELMEZYANY BIO"
+    },
+    "titleKey": "project.elmezyany-bio.title",
+    "descriptionAr": "متجر إلكتروني للمنتجات المغربية الطبيعية (العسل الحر، زيت الأركان، زيت الزيتون، أملو والمكسرات) مع سلة تسوق وطلب مباشر عبر واتساب.",
+    "descriptionFr": "Boutique en ligne de produits naturels marocains (miel pur, huile d’argan, huile d’olive, amlou et fruits secs) avec panier et commande directe via WhatsApp.",
+    "url": "https://elmezyany-bio-murex.vercel.app/",
+    "category": "portfolio.category.ecommerce",
     "filters": [
-      "digital-menus"
+      "ecommerce"
     ],
-    "screenshot": "public/images/projects/juff-coffee.webp",
-    "imageWidth": 790,
-    "imageHeight": 349
+    "screenshot": "public/images/portfolio/elmezyany-bio.webp",
+    "imageWidth": 1200,
+    "imageHeight": 896,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
   },
   {
-    "id": "embera",
-    "name": "Embera QR Menu",
-    "url": "https://embera-qr-menu.vercel.app/",
-    "category": "portfolio.category.restaurant",
+    "id": "nabil-falke",
+    "priority": 4,
+    "featured": false,
+    "name": "El Haj — Nabil Falke",
+    "title": {
+      "ar": "مجزرة ومشويات الحاج عبد السلام",
+      "fr": "El Haj — Nabil Falke",
+      "en": "El Haj — Nabil Falke"
+    },
+    "titleKey": "project.nabil-falke.title",
+    "descriptionAr": "متجر إلكتروني لبيع اللحوم البلدية والمشويات مع اختيار المنتجات والوزن وتأكيد الطلب مباشرة عبر واتساب.",
+    "descriptionFr": "Boutique de boucherie et grillades avec sélection des produits, choix du poids et confirmation de commande via WhatsApp.",
+    "url": "https://nabilfalke.vercel.app/",
+    "category": "portfolio.category.butchery",
     "filters": [
-      "digital-menus"
+      "ecommerce",
+      "restaurants-cafes"
     ],
-    "screenshot": "public/images/projects/embera-qr-menu.webp",
-    "imageWidth": 789,
-    "imageHeight": 349
+    "screenshot": "public/images/portfolio/nabil-falke.webp",
+    "imageWidth": 1200,
+    "imageHeight": 785,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
   },
   {
-    "id": "smart",
-    "name": "Smart QR Menu",
-    "url": "https://smart-qr-menu-sandy.vercel.app/",
-    "category": "portfolio.category.cafe",
+    "id": "sana-dor",
+    "priority": 5,
+    "featured": false,
+    "name": "SANA D’OR Café & Restaurant",
+    "title": {
+      "ar": "SANA D’OR مقهى ومطعم",
+      "fr": "SANA D’OR Café & Restaurant",
+      "en": "SANA D’OR Café & Restaurant"
+    },
+    "titleKey": "project.sana-dor.title",
+    "descriptionAr": "قائمة رقمية متكاملة لمقهى ومطعم بمدينة مكناس، تشمل تصنيفات المنتجات، تفاصيل الأطباق، سلة الطلبات وإرسال الطلب عبر واتساب، بالعربية والفرنسية.",
+    "descriptionFr": "Expérience de menu digital moderne pour un café-restaurant à Meknès. Navigation par catégories, fiches produits, panier et commande via WhatsApp, avec interface bilingue.",
+    "url": "https://sana-dor-digital-menu.vercel.app/",
+    "category": "portfolio.category.digitalMenu",
     "filters": [
-      "digital-menus"
+      "restaurants-cafes"
     ],
-    "screenshot": "public/images/projects/smart-qr-menu.webp",
-    "imageWidth": 790,
-    "imageHeight": 313
+    "screenshot": "public/images/portfolio/sana-dor.webp",
+    "imageWidth": 1440,
+    "imageHeight": 900,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
+  },
+  {
+    "id": "rukn-jassim",
+    "priority": 6,
+    "featured": false,
+    "name": "Rukn Al Jassim",
+    "title": {
+      "ar": "ركن الجاسم | RUKN AL JASSIM",
+      "fr": "Rukn Al Jassim",
+      "en": "Rukn Al Jassim"
+    },
+    "titleKey": "project.rukn-jassim.title",
+    "descriptionAr": "متجر ملابس شتوية بتشكيلة زي الجاسم، يعرض 3 ألوان و7 مقاسات مع التوصيل المجاني لجميع المدن المغربية.",
+    "descriptionFr": "Boutique en ligne de vêtements d’hiver (collection Zi Al Jassim) avec 3 coloris, 7 tailles et livraison gratuite au Maroc.",
+    "url": "https://rukn-jassim-al.vercel.app/",
+    "category": "portfolio.category.clothing",
+    "filters": [
+      "ecommerce",
+      "landing-pages"
+    ],
+    "screenshot": "public/images/portfolio/rukn-jassim.webp",
+    "imageWidth": 1013,
+    "imageHeight": 900,
+    "technologies": [
+      "React",
+      "Vite",
+      "CSS3"
+    ]
+  },
+  {
+    "id": "ridkoshop",
+    "priority": 7,
+    "featured": false,
+    "name": "Ridko.shop",
+    "title": {
+      "ar": "Ridko.shop",
+      "fr": "Ridko.shop",
+      "en": "Ridko.shop"
+    },
+    "descriptionAr": "صفحة هبوط لمتجر إلكتروني مخصصة لمنتج منزلي بتصميم عصري، اختيار الألوان، الدفع عند الاستلام وطلب سريع عبر واتساب.",
+    "descriptionFr": "Landing page e-commerce orientée conversion avec choix des coloris, paiement à la livraison au Maroc et commande rapide.",
+    "url": "https://ridkoshop.vercel.app/",
+    "category": "portfolio.category.ecommerceLanding",
+    "filters": [
+      "ecommerce",
+      "landing-pages"
+    ],
+    "screenshot": "public/images/portfolio/ridkoshop.webp",
+    "imageWidth": 920,
+    "imageHeight": 590,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "appartement-tamraght",
+    "priority": 8,
+    "featured": false,
+    "name": "Appartement Tamraght",
+    "title": {
+      "ar": "شقة تامراغت — خليج تغازوت",
+      "fr": "Appartement Tamraght",
+      "en": "Appartement Tamraght"
+    },
+    "titleKey": "project.appartement-tamraght.title",
+    "descriptionAr": "موقع لعرض وحجز شقة عطلات قرب البحر في تامراغت وتغازوت باي مع معرض صور متكامل وتواصل مباشر.",
+    "descriptionFr": "Site de location d’un appartement de vacances à Tamraght près de Taghazout Bay, avec galerie photo et réservation directe.",
+    "url": "https://appartement-tamraght00.vercel.app/",
+    "category": "portfolio.category.vacationRental",
+    "filters": [
+      "real-estate",
+      "landing-pages"
+    ],
+    "screenshot": "public/images/portfolio/appartement-tamraght.webp",
+    "imageWidth": 1200,
+    "imageHeight": 1600,
+    "technologies": [
+      "React",
+      "Vite",
+      "CSS3"
+    ]
+  },
+  {
+    "id": "car-morocco-rental",
+    "priority": 9,
+    "featured": false,
+    "name": "Car Morocco Rental",
+    "title": {
+      "ar": "Car Morocco Rental",
+      "fr": "Car Morocco Rental",
+      "en": "Car Morocco Rental"
+    },
+    "descriptionAr": "موقع لتأجير السيارات في المغرب، مصمم لعرض المركبات وتسهيل طلبات الحجز.",
+    "descriptionFr": "Site web de location de voitures au Maroc, conçu pour présenter les véhicules et faciliter les demandes de réservation.",
+    "url": "https://car-morocco-rental.vercel.app/",
+    "category": "portfolio.category.carRental",
+    "filters": [
+      "transport",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/car-morocco-rental.webp",
+    "imageWidth": 1440,
+    "imageHeight": 674,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "trans-ghazala",
+    "priority": 10,
+    "featured": false,
+    "name": "Trans Ghazala",
+    "title": {
+      "ar": "Trans Ghazala — خط الدار البيضاء وجدة",
+      "fr": "Trans Ghazala",
+      "en": "Trans Ghazala"
+    },
+    "titleKey": "project.trans-ghazala.title",
+    "descriptionAr": "صفحة رسمية لخط نقل المسافرين بين الدار البيضاء ووجدة، تعرض مواعيد الذهاب والإياب ومحطات التوقف والحجز عبر واتساب والهاتف.",
+    "descriptionFr": "Page officielle de la ligne de transport de voyageurs Casablanca–Oujda avec horaires, arrêts et réservation via WhatsApp ou appel.",
+    "url": "https://trans-ghazala-eta.vercel.app/",
+    "category": "portfolio.category.transport",
+    "filters": [
+      "transport",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/trans-ghazala.webp",
+    "imageWidth": 1200,
+    "imageHeight": 670,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
+  },
+  {
+    "id": "triomar",
+    "priority": 11,
+    "featured": false,
+    "name": "TRIOMAR MAROC",
+    "title": {
+      "ar": "TRIOMAR MAROC",
+      "fr": "TRIOMAR MAROC",
+      "en": "TRIOMAR MAROC"
+    },
+    "descriptionAr": "موقع شركة متخصصة في البناء والترميم والتهيئة، مع عرض المشاريع وطلب عرض سعر مجاني.",
+    "descriptionFr": "Site vitrine dédié à la construction, rénovation et aménagement au Maroc, avec présentation du projet et devis gratuit.",
+    "url": "https://triomar.vercel.app/",
+    "category": "portfolio.category.construction",
+    "filters": [
+      "services",
+      "real-estate"
+    ],
+    "screenshot": "public/images/portfolio/triomar.webp",
+    "imageWidth": 900,
+    "imageHeight": 900,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "groupe-d8",
+    "priority": 12,
+    "featured": false,
+    "name": "Groupe D8",
+    "title": {
+      "ar": "مجموعة د8 | Groupe D8",
+      "fr": "Groupe D8",
+      "en": "Groupe D8"
+    },
+    "titleKey": "project.groupe-d8.title",
+    "descriptionAr": "موقع مهني لتدبير الخدمات العامة بمراكش: الحراسة والأمن الخاص، النظافة والصيانة، البستنة والمساحات الخضراء، وخدمات السانديك.",
+    "descriptionFr": "Site professionnel de gestion multiservices à Marrakech : sécurité privée, nettoyage, jardinage, maintenance et syndic.",
+    "url": "https://groupe-d8.vercel.app/",
+    "category": "portfolio.category.facilityServices",
+    "filters": [
+      "services"
+    ],
+    "screenshot": "",
+    "imageWidth": 1200,
+    "imageHeight": 750,
+    "technologies": [
+      "React",
+      "Vite",
+      "WhatsApp"
+    ]
+  },
+  {
+    "id": "aka-elec",
+    "priority": 13,
+    "featured": false,
+    "name": "AKA ELEC",
+    "title": {
+      "ar": "AKA ELEC",
+      "fr": "AKA ELEC",
+      "en": "AKA ELEC"
+    },
+    "descriptionAr": "موقع متخصص في الكهرباء العامة، المنزل الذكي، كاميرات المراقبة، أنظمة الإنذار والحريق، والأبواب الأوتوماتيكية مع صيانة 24/7.",
+    "descriptionFr": "Site dédié à l’électricité générale, domotique, vidéosurveillance, alarme incendie, portes automatiques et maintenance 24h/24.",
+    "url": "https://aka-elec.vercel.app/",
+    "category": "portfolio.category.electrical",
+    "filters": [
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/aka-elec.webp",
+    "imageWidth": 1200,
+    "imageHeight": 896,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "maktab-yasser",
+    "priority": 14,
+    "featured": false,
+    "name": "Maktab Yasser",
+    "title": {
+      "ar": "مكتب الأستاذ ياسر",
+      "fr": "Maktab Yasser",
+      "en": "Maktab Yasser"
+    },
+    "titleKey": "project.maktab-yasser.title",
+    "descriptionAr": "موقع مكتب الكتابة العمومية والرقمية بجرف الملحة: تحرير العقود والوثائق الإدارية، البحث العقاري، والتسجيل في المنصات الرسمية.",
+    "descriptionFr": "Cabinet de rédaction publique et numérique à Jorf El Melha : contrats, documents administratifs, recherche foncière et démarches en ligne.",
+    "url": "https://maktab-yasser-one.vercel.app/",
+    "category": "portfolio.category.publicOffice",
+    "filters": [
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/maktab-yasser.webp",
+    "imageWidth": 900,
+    "imageHeight": 900,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "traiteur-maroc",
+    "priority": 15,
+    "featured": false,
+    "name": "Traiteur Maroc",
+    "title": {
+      "ar": "Traiteur Maroc",
+      "fr": "Traiteur Maroc",
+      "en": "Traiteur Maroc"
+    },
+    "descriptionAr": "موقع لخدمات التموين وتنظيم الأعراس والحفلات والمناسبات بالمغرب مع استعراض الأطباق وطلب عرض سعر عبر واتساب.",
+    "descriptionFr": "Site de traiteur et organisation de mariages et événements au Maroc, avec présentation des plats et devis via WhatsApp.",
+    "url": "https://traiteur-maroco.vercel.app/",
+    "category": "portfolio.category.catering",
+    "filters": [
+      "restaurants-cafes",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/traiteur-maroc.webp",
+    "imageWidth": 800,
+    "imageHeight": 533,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
+  },
+  {
+    "id": "maderotherapie-by-id",
+    "priority": 16,
+    "featured": false,
+    "name": "Madérothérapie by ID",
+    "title": {
+      "ar": "Madérothérapie by ID",
+      "fr": "Madérothérapie by ID",
+      "en": "Madérothérapie by ID"
+    },
+    "descriptionAr": "صفحة هبوط مخصصة لعلاجات الماديروتيرابي والتصريف اللمفاوي الطبيعي مع عرض الخدمات ومعرض قبل وبعد.",
+    "descriptionFr": "Site dédié aux soins naturels de madérothérapie et drainage lymphatique personnalisé, avec galerie de soins et présentation des séances.",
+    "url": "https://maderotherapie-by-id.vercel.app/",
+    "category": "portfolio.category.wellness",
+    "filters": [
+      "services",
+      "landing-pages"
+    ],
+    "screenshot": "public/images/portfolio/maderotherapie-by-id.webp",
+    "imageWidth": 1200,
+    "imageHeight": 670,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "dental-clinic",
+    "priority": 17,
+    "featured": false,
+    "name": "Cabinet Dentaire",
+    "title": {
+      "ar": "عيادة طب الأسنان",
+      "fr": "Cabinet Dentaire",
+      "en": "Dental Clinic"
+    },
+    "titleKey": "project.dental-clinic.title",
+    "descriptionAr": "موقع احترافي لعيادة طب الأسنان، بتصميم طبي عصري، عرض الخدمات وإمكانية حجز المواعيد مباشرة عبر واتساب.",
+    "descriptionFr": "Site web professionnel pour un cabinet dentaire, avec présentation des soins, design médical moderne et prise de rendez-vous via WhatsApp.",
+    "url": "https://dental-clinic-zgi2.vercel.app/",
+    "category": "portfolio.category.medical",
+    "filters": [
+      "landing-pages",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/dental-clinic.webp",
+    "imageWidth": 1440,
+    "imageHeight": 900,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
+  },
+  {
+    "id": "mk-care",
+    "priority": 18,
+    "featured": false,
+    "name": "Khadija Moukafih",
+    "title": {
+      "ar": "خديجة مكافح | مرافقة منزلية",
+      "fr": "Khadija Moukafih — Garde-Malade",
+      "en": "Khadija Moukafih — Home Care"
+    },
+    "titleKey": "project.mk-care.title",
+    "descriptionAr": "موقع تعريفي ثنائي اللغة (عربي/فرنسي) لخدمات التمريض والمرافقة المنزلية لكبار السن والأطفال، مع تواصل مباشر عبر واتساب والهاتف.",
+    "descriptionFr": "Site vitrine bilingue (FR/AR) de garde-malade et d’accompagnement à domicile, avec prise de contact directe via WhatsApp et téléphone.",
+    "url": "https://mk-care.vercel.app/",
+    "category": "portfolio.category.homeCare",
+    "filters": [
+      "landing-pages",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/mk-care.webp",
+    "imageWidth": 326,
+    "imageHeight": 272,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "clean-dnia",
+    "priority": 19,
+    "featured": false,
+    "name": "Clean Dnia",
+    "title": {
+      "ar": "Clean Dnia",
+      "fr": "Clean Dnia",
+      "en": "Clean Dnia"
+    },
+    "descriptionAr": "موقع إلكتروني عصري مخصص لخدمات التنظيف، مع عرض الخدمات والتواصل المباشر عبر واتساب.",
+    "descriptionFr": "Site web moderne dédié aux services de nettoyage, avec présentation des prestations et prise de contact via WhatsApp.",
+    "url": "https://clian-dnia.vercel.app/",
+    "category": "portfolio.category.servicesLanding",
+    "filters": [
+      "landing-pages",
+      "services"
+    ],
+    "screenshot": "public/images/portfolio/clean-dnia.webp",
+    "imageWidth": 1440,
+    "imageHeight": 686,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript",
+      "WhatsApp"
+    ]
   },
   {
     "id": "azuria",
+    "priority": 20,
+    "featured": false,
     "name": "Azuria QR Menu",
+    "title": {
+      "ar": "Azuria QR Menu",
+      "fr": "Azuria QR Menu",
+      "en": "Azuria QR Menu"
+    },
+    "descriptionAr": "قائمة مطعم رقمية مميزة بواجهة راقية وتجربة بصرية حديثة.",
+    "descriptionFr": "Menu digital de restaurant haut de gamme, avec une interface raffinée et une expérience visuelle moderne.",
     "url": "https://azuria-qr-menu.vercel.app/",
     "category": "portfolio.category.website",
     "filters": [
-      "digital-menus",
-      "websites"
+      "restaurants-cafes"
     ],
     "screenshot": "public/images/projects/azuria-qr-menu.webp",
     "imageWidth": 789,
-    "imageHeight": 313
+    "imageHeight": 313,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "juff",
+    "priority": 21,
+    "featured": false,
+    "name": "Juff Coffee",
+    "title": {
+      "ar": "Juff Coffee",
+      "fr": "Juff Coffee",
+      "en": "Juff Coffee"
+    },
+    "descriptionAr": "قائمة رقمية عصرية للمقهى، صُممت لتمنح العملاء تجربة تصفح سلسة وبديهية.",
+    "descriptionFr": "Menu digital moderne pour café, conçu pour offrir une navigation fluide et intuitive aux clients.",
+    "url": "https://juff-coffee-ma.vercel.app/",
+    "category": "portfolio.category.cafe",
+    "filters": [
+      "restaurants-cafes"
+    ],
+    "screenshot": "public/images/projects/juff-coffee.webp",
+    "imageWidth": 790,
+    "imageHeight": 349,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "embera",
+    "priority": 22,
+    "featured": false,
+    "name": "Embera QR Menu",
+    "title": {
+      "ar": "Embera QR Menu",
+      "fr": "Embera QR Menu",
+      "en": "Embera QR Menu"
+    },
+    "descriptionAr": "تجربة أنيقة لقائمة المطعم، بتنقل سهل وواجهة مصممة أساساً للهواتف.",
+    "descriptionFr": "Menu de restaurant élégant, avec une navigation intuitive et une interface pensée pour le mobile.",
+    "url": "https://embera-qr-menu.vercel.app/",
+    "category": "portfolio.category.restaurant",
+    "filters": [
+      "restaurants-cafes"
+    ],
+    "screenshot": "public/images/projects/embera-qr-menu.webp",
+    "imageWidth": 789,
+    "imageHeight": 349,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
+  },
+  {
+    "id": "smart",
+    "priority": 23,
+    "featured": false,
+    "name": "Smart QR Menu",
+    "title": {
+      "ar": "Smart QR Menu",
+      "fr": "Smart QR Menu",
+      "en": "Smart QR Menu"
+    },
+    "descriptionAr": "حل متجاوب لقوائم QR يجعل تصفح قائمة المطعم بسيطاً ومتاحاً للجميع.",
+    "descriptionFr": "Solution de menu QR responsive qui rend la consultation du menu simple et accessible.",
+    "url": "https://smart-qr-menu-sandy.vercel.app/",
+    "category": "portfolio.category.cafe",
+    "filters": [
+      "restaurants-cafes"
+    ],
+    "screenshot": "public/images/projects/smart-qr-menu.webp",
+    "imageWidth": 790,
+    "imageHeight": 313,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
   },
   {
     "id": "crispyo",
+    "priority": 24,
+    "featured": false,
     "name": "Crispyo Digital Menu",
+    "title": {
+      "ar": "Crispyo Digital Menu",
+      "fr": "Crispyo Digital Menu",
+      "en": "Crispyo Digital Menu"
+    },
+    "descriptionAr": "موقع قائمة طعام عصري بتصميم واضح وتجربة جذابة لتصفح المنتجات.",
+    "descriptionFr": "Site de menu moderne avec une mise en page soignée et une découverte des produits agréable.",
     "url": "https://crispyo-menu-digitahhl.vercel.app/",
     "category": "portfolio.category.food",
     "filters": [
-      "digital-menus"
+      "restaurants-cafes"
     ],
     "screenshot": "public/images/projects/crispyo-menu.webp",
     "imageWidth": 1440,
-    "imageHeight": 286
+    "imageHeight": 286,
+    "technologies": [
+      "HTML5",
+      "CSS3",
+      "JavaScript"
+    ]
   }
 ]
