@@ -309,32 +309,45 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
     const store = new Map(initialConsent === 'pending' ? [] : [['stackova-analytics-consent', initialConsent]]);
     const appended = [];
     const byId = new Map();
+    const tag = { document: {
+      createElement: type => ({ type }),
+      head: { append(el) { if (el.type === 'script') appended.push(el); } }
+    } };
     const doc = {
       title: 'Stackova Test',
       referrer: 'https://www.google.com/search?q=secret',
       cookie: '_ga=GA1.1.12345; _ga_BYGBPJVXG8=GS1.1.999',
       documentElement: { lang: 'fr' },
       body: null,
-      head: { append: el => { appended.push(el); if (el.id) byId.set(el.id, el); } },
+      testBody: { append(frame) {
+        frame.contentWindow = tag;
+        frame.remove = () => byId.delete(frame.id);
+        byId.set(frame.id, frame);
+        frame.onload();
+      } },
       getElementById: id => byId.get(id) || null,
       querySelector: sel => (sel === 'meta[name="ga-measurement-id"]' ? { content: 'G-BYGBPJVXG8' } : null),
       querySelectorAll: () => [],
-      createElement: () => ({}),
+      createElement: () => ({ setAttribute() {}, style: {} }),
       addEventListener() {}
     };
     const sandbox = {
       URL,
       window: null,
       document: doc,
-      location: { origin: 'https://www.stackovr.com', pathname: '/ar', hostname: 'www.stackovr.com', search: '?email=leak@example.com' },
+      history: { replaceState(state, title, path) { assert.equal(path, '/ar'); } },
+      location: { reload() {}, origin: 'https://www.stackovr.com', pathname: '/ar', hostname: 'www.stackovr.com', search: '?email=leak@example.com' },
       localStorage: {
         getItem: k => store.get(k) || null,
         setItem: (k, v) => store.set(k, String(v))
       }
     };
     sandbox.window = sandbox;
-    vm.runInNewContext(source('js/analytics.js'), sandbox);
-    return { sandbox, appended, store, doc };
+    const analytics = source('js/analytics.js');
+    vm.runInNewContext(analytics, sandbox);
+    vm.runInNewContext(analytics, sandbox);
+    doc.body = doc.testBody;
+    return { sandbox, appended, store, doc, tag };
   }
 
   // 1. Before consent: ZERO script load, ZERO dataLayer, ZERO events.
@@ -343,33 +356,34 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
   assert.equal(pending.sandbox.STACKOVA_ANALYTICS.hasConsent(), false);
   pending.sandbox.STACKOVA_ANALYTICS.track('whatsapp_click', { placement: 'hero', lang: 'fr' });
   assert.equal(pending.appended.length, 0);
-  assert.equal(pending.sandbox.dataLayer, undefined);
+  assert.equal(pending.tag.dataLayer, undefined);
 
   // 2. Denied consent: ZERO script load, ZERO events.
   const denied = makeAnalyticsSandbox('denied');
   denied.sandbox.STACKOVA_ANALYTICS.track('project_view', { project_name: 'Atlas', lang: 'fr' });
   assert.equal(denied.appended.length, 0);
-  assert.equal(denied.sandbox.dataLayer, undefined);
+  assert.equal(denied.tag.dataLayer, undefined);
 
   // 3. Explicit grant: SINGLE gtag script, SINGLE clean page_view, ads denied, zero duplicate on repeat grant.
   pending.sandbox.STACKOVA_ANALYTICS.grantConsent();
   pending.sandbox.STACKOVA_ANALYTICS.grantConsent();
   assert.equal(pending.appended.length, 1);
   assert.equal(pending.appended[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-BYGBPJVXG8');
-  const calls = () => pending.sandbox.dataLayer.map(args => Array.from(args));
+  const calls = () => pending.tag.dataLayer.map(args => Array.from(args));
   const consentDefault = calls().find(c => c[0] === 'consent' && c[1] === 'default');
   assert.equal(consentDefault[2].analytics_storage, 'denied');
   assert.equal(calls().find(c => c[0] === 'consent' && c[1] === 'update')[2].analytics_storage, 'granted');
   assert.equal(consentDefault[2].ad_storage, 'denied');
   assert.equal(consentDefault[2].ad_user_data, 'denied');
   assert.equal(consentDefault[2].ad_personalization, 'denied');
-  const configCall = calls().find(c => c[0] === 'config');
-  assert.equal(configCall[1], 'G-BYGBPJVXG8');
-  assert.equal(configCall[2].send_page_view, false);
-  assert.equal(configCall[2].allow_google_signals, false);
-  assert.equal(configCall[2].allow_ad_personalization_signals, false);
-  assert.equal(configCall[2].page_location, 'https://www.stackovr.com/ar');
-  assert.equal(configCall[2].page_referrer, 'https://www.google.com/search');
+  const settings = calls().find(c => c[0] === 'set')[1];
+  assert.ok(calls().findIndex(c => c[0] === 'set') < calls().findIndex(c => c[0] === 'js'));
+  assert.equal(calls().filter(c => c[0] === 'js').length, 1);
+  assert.equal(settings.send_page_view, false);
+  assert.equal(settings.allow_google_signals, false);
+  assert.equal(settings.allow_ad_personalization_signals, false);
+  assert.equal(settings.page_location, 'https://www.stackovr.com/ar');
+  assert.equal(settings.page_referrer, '');
   assert.equal(calls().filter(c => c[0] === 'event' && c[1] === 'page_view').length, 1);
 
   // 4. All 7 allowed events work; unknown event and PII keys/values are strictly dropped.
@@ -391,7 +405,7 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
 
   // Also ensure PII inside an allowed key value (email/URL/phone) is stripped.
   pending.sandbox.STACKOVA_ANALYTICS.track('project_view', {
-    project_name: 'https://wa.me/212708978645?text=hi',
+    project_name: 'https://wa.me/212708978645?text=hi', project_id: 'QA_TEST_PERSON', service: '%2540', budget_range: 123456789,
     project_category: 'user@example.com',
     source: '+212 708 978 645',
     lang: 'fr'
@@ -400,17 +414,17 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
   assert.deepStrictEqual({ ...sanitized }, { lang: 'fr' });
 
   // 5. Consent withdrawal disables GA4 immediately and blocks subsequent events.
-  const countBeforeDeny = pending.sandbox.dataLayer.length;
+  const countBeforeDeny = pending.tag.dataLayer.length;
   pending.sandbox.STACKOVA_ANALYTICS.denyConsent();
-  assert.equal(pending.sandbox['ga-disable-G-BYGBPJVXG8'], true);
+  assert.equal(pending.tag['ga-disable-G-BYGBPJVXG8'], true);
   assert.equal(pending.store.get('stackova-analytics-consent'), 'denied');
-  const countAfterDeny = pending.sandbox.dataLayer.length;
+  const countAfterDeny = pending.tag.dataLayer.length;
   assert.equal(countAfterDeny, countBeforeDeny + 1);
   assert.equal(calls().at(-1)[0], 'consent');
   assert.equal(calls().at(-1)[1], 'update');
   assert.equal(calls().at(-1)[2].analytics_storage, 'denied');
   pending.sandbox.STACKOVA_ANALYTICS.track('whatsapp_click', { placement: 'footer', lang: 'fr' });
-  assert.equal(pending.sandbox.dataLayer.length, countAfterDeny);
+  assert.equal(pending.tag.dataLayer.length, countAfterDeny);
 });
 
 test('vercel.json configures permanent domain redirects without affecting preview deployments', () => {

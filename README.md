@@ -26,6 +26,10 @@ The local Express server mirrors the intended routes but does not certify Vercel
 
 ## SEO and GA4 validation
 
+Run `node scripts/validate-ga4-transport.mjs` for the multilingual consent and privacy matrix in Chrome. It inspects the real tag's outgoing requests, including headers, decoded query strings and batched POST bodies. Only the loader is forwarded to Google Tag Manager. The audit writes anonymized results to `validation/ga4-transport-audit.json`. For a protected Preview, `QA_STORAGE_STATE` can point to a local Playwright session scoped to that host.
+
+After agreement the site strips the query and unknown fragments, keeps valid anchors and loads the tag in an empty same-origin frame. This keeps enhanced measurement listeners away from the site's forms, links and history. This frame is not a security sandbox. The tag has first-party cookies and receives only the page URL without query or fragment, the page title, and controlled event fields. Referrer attribution, campaign parameters, automatic site interactions and free-form project names are deliberately omitted. Language links transfer two language codes in tab storage for one use on the destination page.
+
 Install test tools with `npm ci --prefix tools/screenshots`. With the local server running, execute `node scripts/validate-seo-ga4.mjs`. It opens real headless Chrome, exercises all nine widths in three languages, and writes screenshots and JSON evidence to `validation/`. The installed Chrome path is Windows-specific. The real Google tag is loaded after consent; collection requests are intercepted before delivery so QA does not pollute the production GA4 property.
 
 Set `QA_URL` to the actual HTTPS Preview URL to run the same browser tests against Vercel. Set `QA_OUTPUT` to a subfolder such as `validation/preview` to keep its evidence separate from local results. Virtual-host simulation runs only on localhost; the Preview is tested using its actual hostname. The tests also compare deployed canonical/hreflang, JSON-LD and the founder image with the validated source.

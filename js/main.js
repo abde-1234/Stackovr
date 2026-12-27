@@ -60,7 +60,11 @@
         return;
       }
       try { localStorage.setItem('stackova-language', targetLang); } catch {}
-      track('language_change', { from: window.currentLanguage, to: targetLang, lang: targetLang });
+      if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) {
+        track('language_change', { from: window.currentLanguage, to: targetLang, lang: targetLang });
+      } else {
+        window.STACKOVA_ANALYTICS?.languageNavigation(window.currentLanguage, targetLang);
+      }
       return;
     }
     e.preventDefault();

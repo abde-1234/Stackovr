@@ -3,13 +3,16 @@
 // Never sends PII (names, emails, phones, WhatsApp links, or message content).
 (() => {
   const CONSENT_KEY = 'stackova-analytics-consent';
+  const LANGUAGE_KEY = 'stackova-analytics-language';
   const GTAG_SCRIPT_ID = 'stackova-gtag-js';
   const cfg = window.STACKOVA_CONFIG || {};
   const metaEl = document.querySelector('meta[name="ga-measurement-id"]');
   const rawId = String((metaEl && metaEl.content) || cfg.gaMeasurementId || '').trim();
   const measurementId = /^G-[A-Z0-9]+$/.test(rawId) ? rawId : '';
-  let loaded = false;
-  let pageViewSent = false;
+  if (window.STACKOVA_ANALYTICS) return;
+  let tagFrame = null;
+  let tagWindow = null;
+  const pendingEvents = [];
   let sessionConsent = null;
 
   const ALLOWED_EVENTS = new Set([
@@ -22,24 +25,19 @@
     'testimonial_play'
   ]);
 
-  const ALLOWED_PARAMS = new Set([
-    'placement',
-    'project_type',
-    'budget_range',
-    'project_id',
-    'project_name',
-    'project_category',
-    'source',
-    'expanded',
-    'service',
-    'from',
-    'to',
-    'lang',
-    'testimonial_id',
-    'testimonial_category'
-  ]);
-
-  const PII_VALUE_PATTERN = /(@|https?:\/\/|wa\.me|\+?\d[\d\s().-]{6,}\d)/i;
+  const languages = ['fr', 'ar', 'en'];
+  const services = ['landing', 'business', 'ecommerce', 'web', 'mobile', 'other'];
+  const values = {
+    lang: languages, from: languages, to: languages,
+    placement: ['hero', 'cta', 'footer', 'floating'],
+    project_type: services,
+    budget_range: ['0', '1', '2', '3', '4'],
+    source: ['carousel', 'gallery'],
+    expanded: [true, false],
+    service: [...services, 'restaurants-cafes'],
+    testimonial_id: ['client-audio-1', 'client-audio-2', 'client-audio-3'],
+    testimonial_category: ['whatsapp_voice']
+  };
 
   function tr(key, fallback) {
     if (typeof window.t === 'function') {
@@ -67,35 +65,29 @@
   }
 
   function cleanLocation() {
-    try {
-      if (typeof location !== 'undefined' && location.origin && location.pathname) {
-        return `${location.origin}${location.pathname}`;
-      }
-    } catch { /* Ignore */ }
-    return '';
+    // Run before the tag can observe history. Keep real in-page destinations.
+    const path = location.pathname;
+    if (!['/', '/ar', '/en'].includes(path)) return '';
+    const hash = location.hash || '';
+    const anchor = /^#[a-z][a-z0-9-]*$/.test(hash) && document.getElementById(hash.slice(1)) ? hash : '';
+    if (location.search || hash !== anchor) {
+      try { history.replaceState(history.state, '', path + anchor); }
+      catch { return ''; } // Fail closed if the URL cannot be cleaned.
+    }
+    return location.origin + path;
   }
 
-  function cleanReferrer() {
-    try {
-      if (document.referrer) {
-        const ref = new URL(document.referrer);
-        return `${ref.origin}${ref.pathname}`;
-      }
-    } catch { /* Ignore invalid or empty referrer */ }
-    return '';
-  }
-
-  function sanitizeParams(params) {
+  function sanitizeParams(event, params) {
     const clean = {};
     if (!params || typeof params !== 'object') return clean;
-    for (const [key, value] of Object.entries(params)) {
-      if (!ALLOWED_PARAMS.has(key)) continue;
-      if (typeof value === 'boolean' || typeof value === 'number') {
-        clean[key] = value;
-      } else if (typeof value === 'string') {
-        const trimmed = value.trim().slice(0, 64);
-        if (!trimmed || PII_VALUE_PATTERN.test(trimmed)) continue;
-        clean[key] = trimmed;
+    for (const [key, allowed] of Object.entries(values)) {
+      if (allowed.includes(params[key])) clean[key] = params[key];
+    }
+    if (event === 'project_view') {
+      const project = window.STACKOVA_PROJECTS?.find(item => item.id === params.project_id);
+      if (project) {
+        clean.project_id = project.id;
+        clean.project_category = project.category.replace(/^portfolio\.category\./, '');
       }
     }
     return clean;
@@ -124,61 +116,102 @@
   }
 
   function loadGtag() {
-    if (!measurementId || !hasConsent()) return;
-    window[`ga-disable-${measurementId}`] = false;
-    if (loaded || document.getElementById(GTAG_SCRIPT_ID)) {
-      return;
-    }
-    loaded = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
-    window.gtag('consent', 'default', {
-      analytics_storage: 'denied',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied'
-    });
-    window.gtag('consent', 'update', {
-      analytics_storage: 'granted',
-      ad_storage: 'denied',
-      ad_user_data: 'denied',
-      ad_personalization: 'denied'
-    });
-    window.gtag('js', new Date());
+    if (!measurementId || !hasConsent() || tagFrame) return;
     const loc = cleanLocation();
-    const ref = cleanReferrer();
-    window.gtag('config', measurementId, {
+    if (!loc) return;
+    // Enhanced measurement must not listen to site forms, outbound links or history.
+    // The empty same-origin document shares first-party cookies, not DOM events.
+    const frame = document.createElement('iframe');
+    frame.id = 'stackova-analytics';
+    frame.setAttribute('aria-hidden', 'true');
+    frame.tabIndex = -1;
+    frame.style.cssText = 'position:fixed;inset:0;width:1px;height:1px;border:0;visibility:hidden;pointer-events:none';
+    frame.title = 'Analytics';
+    frame.referrerPolicy = 'no-referrer';
+    tagFrame = frame;
+    frame.src = '/js/analytics-frame.html';
+    frame.onload = () => {
+      if (frame === tagFrame && !tagWindow && hasConsent()) initializeTag(frame, loc);
+    };
+    document.body.append(frame);
+  }
+
+  function initializeTag(frame, loc) {
+    tagWindow = frame.contentWindow;
+    const doc = tagWindow.document;
+    tagWindow.dataLayer = [];
+    tagWindow.gtag = function gtag() { tagWindow.dataLayer.push(arguments); };
+    const ads = { ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied' };
+    tagWindow.gtag('consent', 'default', { ...ads, analytics_storage: 'denied' });
+    tagWindow.gtag('consent', 'update', { ...ads, analytics_storage: 'granted' });
+    // The Google tag can initialize the destination on 'js', before 'config'.
+    tagWindow.gtag('set', {
       send_page_view: false,
-      anonymize_ip: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
+      allow_enhanced_conversions: false,
+      cookie_domain: location.hostname,
       page_location: loc,
-      page_referrer: ref
+      page_referrer: '',
+      page_title: document.title
     });
-    if (!pageViewSent) {
-      pageViewSent = true;
-      window.gtag('event', 'page_view', {
-        ...(loc ? { page_location: loc } : {}),
-        page_title: document.title || '',
-        ...(ref ? { page_referrer: ref } : {}),
-        lang: window.currentLanguage || document.documentElement?.lang || 'fr'
-      });
-    }
-    const script = document.createElement('script');
+    tagWindow.gtag('js', new Date());
+    tagWindow.gtag('config', measurementId, { send_page_view: false });
+    tagWindow.gtag('event', 'page_view', {
+      lang: loc.endsWith('/ar') ? 'ar' : (loc.endsWith('/en') ? 'en' : 'fr')
+    });
+    for (const event of pendingEvents.splice(0)) tagWindow.gtag('event', ...event);
+    const script = doc.createElement('script');
     script.id = GTAG_SCRIPT_ID;
     script.async = true;
-    script.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(measurementId)}`;
-    document.head.append(script);
+    script.referrerPolicy = 'no-referrer';
+    script.src = 'https://www.googletagmanager.com/gtag/js?id=' + encodeURIComponent(measurementId);
+    doc.head.append(script);
   }
 
   function track(eventName, params = {}) {
-    if (!ALLOWED_EVENTS.has(eventName)) return;
-    if (!measurementId || !hasConsent()) return;
-    if (window[`ga-disable-${measurementId}`] === true) return;
+    if (!ALLOWED_EVENTS.has(eventName) || !hasConsent()) return;
     loadGtag();
-    if (typeof window.gtag === 'function') {
-      window.gtag('event', eventName, sanitizeParams(params));
+    const clean = sanitizeParams(eventName, params);
+    if (tagWindow) tagWindow.gtag('event', eventName, clean);
+    else if (tagFrame) pendingEvents.push([eventName, clean]);
+  }
+
+  // A full navigation can discard the outgoing tag's batch. Transfer only
+  // language codes to the destination tab and consume them once on arrival.
+  function languageNavigation(from, to) {
+    if (!hasConsent() || !languages.includes(from) || !languages.includes(to) || from === to) return;
+    try { sessionStorage.setItem(LANGUAGE_KEY, from + ':' + to); }
+    catch { track('language_change', { from, to, lang: to }); }
+  }
+
+  function readLanguageNavigation() {
+    try {
+      const change = sessionStorage.getItem(LANGUAGE_KEY);
+      if (!change) return;
+      sessionStorage.removeItem(LANGUAGE_KEY);
+      const [from, to] = change.split(':');
+      if (hasConsent() && languages.includes(from) && languages.includes(to) &&
+          to === document.documentElement.lang && from !== to) {
+        track('language_change', { from, to, lang: to });
+      }
+    } catch { /* Session storage unavailable. */ }
+  }
+
+  function disableAnalytics() {
+    try { sessionStorage.removeItem(LANGUAGE_KEY); } catch { /* Storage unavailable. */ }
+    if (tagWindow) {
+      tagWindow['ga-disable-' + measurementId] = true;
+      tagWindow.gtag('consent', 'update', {
+        analytics_storage: 'denied', ad_storage: 'denied',
+        ad_user_data: 'denied', ad_personalization: 'denied'
+      });
+      tagWindow = null;
     }
+    tagFrame?.remove();
+    tagFrame = null;
+    pendingEvents.length = 0;
+    clearGaCookies();
   }
 
   function grantConsent() {
@@ -192,21 +225,11 @@
   function denyConsent() {
     sessionConsent = 'denied';
     try { localStorage.setItem(CONSENT_KEY, 'denied'); } catch { /* Storage unavailable */ }
-    if (measurementId) window[`ga-disable-${measurementId}`] = true;
-    if (typeof window.gtag === 'function') {
-      window.gtag('consent', 'update', {
-        analytics_storage: 'denied',
-        ad_storage: 'denied',
-        ad_user_data: 'denied',
-        ad_personalization: 'denied'
-      });
-    }
-    clearGaCookies();
+    const active = Boolean(tagFrame);
+    disableAnalytics();
     hideBanner();
     closePreferences();
-    // Removing a script node cannot stop Google's installed timers/listeners.
-    // Disable GA first, then tear down the document on withdrawal.
-    if (loaded && typeof location.reload === 'function') location.reload();
+    if (active) location.reload();
   }
 
   // ===== Accessible, Multilingual Consent Banner & Preferences Dialog =====
@@ -449,23 +472,22 @@
     denyConsent,
     openPreferences,
     closePreferences,
+    languageNavigation,
     track
   });
 
   // Strict Basic Consent Mode: only load gtag if a valid ID is configured AND explicit consent was already granted.
   if (measurementId && hasConsent()) loadGtag();
-  else {
-    if (measurementId) window[`ga-disable-${measurementId}`] = true;
-    clearGaCookies();
-  }
+  else clearGaCookies();
+  readLanguageNavigation();
   if (typeof window.addEventListener === 'function') {
     window.addEventListener('storage', event => {
       if (event.key !== CONSENT_KEY && event.key !== null) return;
       sessionConsent = null;
       if (!hasConsent()) {
-        if (measurementId) window[`ga-disable-${measurementId}`] = true;
-        clearGaCookies();
-        if (loaded && typeof location.reload === 'function') location.reload();
+        const active = Boolean(tagFrame);
+        disableAnalytics();
+        if (active) location.reload();
         else if (getConsent() === 'pending') showBanner();
         else hideBanner();
       } else {

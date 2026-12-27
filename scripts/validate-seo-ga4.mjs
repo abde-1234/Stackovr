@@ -31,6 +31,15 @@ const check = async (name, fn) => {
 };
 async function context(options = {}) {
   const ctx = await browser.newContext(options);
+  await ctx.route(/^https:\/\/www\.googletagmanager\.com\/(?!gtag\/js\?id=G-BYGBPJVXG8$)/, async route => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname !== '/a' || req.method() !== 'GET' || url.searchParams.has('en') ||
+        /private|wa\.me/i.test(decodeURIComponent(url.search)) || (await req.allHeaders()).referer) {
+      result.errors.push('Unexpected Google Tag request');
+    }
+    await route.fulfill({ status: 204 });
+  });
   await ctx.route(/https:\/\/[^/]*(?:google-analytics\.com|analytics\.google\.com|doubleclick\.net)\//, async route => {
     result.requests.push({ url: route.request().url(), body: route.request().postData(), intercepted: true });
     await route.fulfill({ status: 204 });
@@ -158,18 +167,19 @@ try {
     const ctx = await context({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
     const page = await ctx.newPage();
     const requests = [];
+    const start = result.requests.length;
     page.on('request', r => { if (google.test(r.url())) requests.push(r.url()); });
     page.on('pageerror', e => result.errors.push(String(e)));
     try {
       await page.goto(base + '/?email=private@example.com#private', { waitUntil: 'networkidle' });
       assert.deepEqual(requests, []);
       await page.locator('[data-consent-accept]').click();
-      await page.waitForFunction(() => window.google_tag_manager?.['G-BYGBPJVXG8'], { timeout: 30000 });
+      await page.waitForFunction(() => document.querySelector('#stackova-analytics')?.contentWindow.google_tag_manager?.['G-BYGBPJVXG8'], { timeout: 30000 });
       // Prevent external navigation only: site click handlers and GA run normally.
       await page.evaluate(() => {
         window.__opened = [];
         window.open = (...args) => { window.__opened.push(args); return null; };
-        document.querySelectorAll('a[target="_blank"], a[data-lang]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+        document.querySelectorAll('a[target="_blank"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
       });
       await page.locator('.whatsapp-link').first().click();
       await page.locator('[data-service]').first().click();
@@ -188,16 +198,30 @@ try {
       await page.locator('.testimonial-play-btn').first().click();
       await page.waitForFunction(() => Array.from(document.querySelectorAll('audio')).some(a => !a.paused && a.currentTime > 0));
       await page.evaluate(() => document.querySelectorAll('audio').forEach(a => a.pause()));
-      await page.locator('[data-lang="en"]').first().click();
       await page.waitForTimeout(6500);
-      const calls = await page.evaluate(() => window.dataLayer.filter(c => c[0] === 'event').map(c => [c[1], c[2]]));
-      result.events = calls;
-      for (const event of expected) assert.equal(calls.filter(c => c[0] === event).length, 1, event);
-      assert.equal(calls.filter(c => c[0] === 'page_view').length, 1);
-      assert.equal(requests.filter(url => url.includes('/gtag/js?')).length, 1);
-      const wire = result.requests.map(r => r.url + '\n' + (r.body || '')).join('\n');
-      for (const event of expected) assert.ok(wire.includes('en=' + event), 'Real collect request missing: ' + event);
-      assert.ok(!/private(?:%40|@)example|QA(?:%20|\+)Private|QA(?:%20|\+)private/.test(wire));
+      await page.locator('[data-lang="en"]').first().click();
+      await page.waitForURL(base + '/en');
+      await page.waitForFunction(() => document.querySelector('#stackova-analytics')?.contentWindow.google_tag_manager?.['G-BYGBPJVXG8']);
+      await page.waitForTimeout(6500);
+      assert.equal(requests.filter(url => url.includes('/gtag/js?')).length, 2);
+      const events = result.requests.slice(start).flatMap(r => {
+        const query = new URL(r.url).searchParams;
+        return (r.body || '').split('\n').map(line => {
+          const params = new URLSearchParams(line);
+          const get = key => params.get(key) ?? query.get(key);
+          assert.ok([base + '/', base + '/en'].includes(get('dl')));
+          assert.ok(!get('dr'));
+          return { name: get('en'), page: get('dl') };
+        });
+      });
+      result.events = events;
+      for (const page of [base + '/', base + '/en']) {
+        assert.equal(events.filter(e => e.name === 'page_view' && e.page === page).length, 1, page);
+      }
+      for (const event of expected) {
+        assert.equal(events.filter(e => e.name === event).length, 1, 'Real collect count: ' + event);
+      }
+      assert.ok(!/private(?:%40|@)example|QA(?:%20|\+)private|wa\.me/i.test(JSON.stringify(result.requests)));
       assert.ok((await ctx.cookies()).some(c => c.name === '_ga'));
       const count = requests.length;
       await page.locator('[data-consent-open]').click();
@@ -208,7 +232,7 @@ try {
       await page.waitForTimeout(1500);
       assert.equal(requests.length, count, 'Google request after withdrawal');
       assert.deepEqual((await ctx.cookies()).filter(c => /^_ga|^_gid/.test(c.name)), []);
-      assert.equal(await page.locator('#stackova-gtag-js').count(), 0);
+      assert.equal(await page.locator('#stackova-analytics').count(), 0);
     } finally { await ctx.close(); }
   });
 
@@ -220,11 +244,11 @@ try {
       await one.goto(base);
       await one.locator('[data-consent-accept]').click();
       await two.goto(base + '/ar');
-      await two.waitForFunction(() => window.google_tag_manager?.['G-BYGBPJVXG8']);
+      await two.waitForFunction(() => document.querySelector('#stackova-analytics')?.contentWindow.google_tag_manager?.['G-BYGBPJVXG8']);
       await one.locator('[data-consent-open]').click();
       await Promise.all([one.waitForEvent('load'), two.waitForEvent('load'), one.locator('[data-consent-reject-all]').click()]);
       assert.equal(await two.evaluate(() => window.STACKOVA_ANALYTICS.getConsent()), 'denied');
-      assert.equal(await two.locator('#stackova-gtag-js').count(), 0);
+      assert.equal(await two.locator('#stackova-analytics').count(), 0);
       await ctx.addCookies([{ name: '_ga', value: 'stale', url: base }]);
       await two.reload();
       assert.deepEqual((await ctx.cookies()).filter(c => /^_ga|^_gid/.test(c.name)), []);
@@ -244,11 +268,16 @@ try {
       assert.ok(await page.locator('[data-consent-accept-all]').evaluate(el => el === document.activeElement));
       await page.locator('[data-consent-reject-all]').click();
       assert.equal(await page.evaluate(() => window.STACKOVA_ANALYTICS.getConsent()), 'denied');
-      assert.equal(await page.locator('#stackova-gtag-js').count(), 0);
+      assert.equal(await page.locator('#stackova-analytics').count(), 0);
     } finally { await ctx.close(); }
   });
 } finally {
   result.passed = result.checks.every(c => c.passed) && result.errors.length === 0;
+  if (!onlyHttp) result.requests = result.requests.map(r => ({
+    endpoint: new URL(r.url).origin + new URL(r.url).pathname,
+    intercepted: r.intercepted,
+    bodyBytes: Buffer.byteLength(r.body || '')
+  }));
   fs.writeFileSync(path.join(output, 'browser-results.json'), JSON.stringify(result, null, 2));
   await browser.close();
   console.log(JSON.stringify({ passed: result.passed, checks: result.checks.length, viewports: result.viewports.length, failed: result.checks.filter(c => !c.passed) }, null, 2));
