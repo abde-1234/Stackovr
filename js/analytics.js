@@ -10,6 +10,7 @@
   const measurementId = /^G-[A-Z0-9]+$/.test(rawId) ? rawId : '';
   let loaded = false;
   let pageViewSent = false;
+  let sessionConsent = null;
 
   const ALLOWED_EVENTS = new Set([
     'whatsapp_click',
@@ -51,6 +52,7 @@
   }
 
   function getConsent() {
+    if (sessionConsent !== null) return sessionConsent;
     try {
       const value = localStorage.getItem(CONSENT_KEY);
       if (value === 'granted' || value === 'denied') return value;
@@ -125,30 +127,18 @@
     if (!measurementId || !hasConsent()) return;
     window[`ga-disable-${measurementId}`] = false;
     if (loaded || document.getElementById(GTAG_SCRIPT_ID)) {
-      if (typeof window.gtag === 'function') {
-        window.gtag('consent', 'update', {
-          analytics_storage: 'granted',
-          ad_storage: 'denied',
-          ad_user_data: 'denied',
-          ad_personalization: 'denied'
-        });
-        if (!pageViewSent) {
-          pageViewSent = true;
-          const loc = cleanLocation();
-          window.gtag('event', 'page_view', {
-            page_location: loc,
-            page_title: document.title || '',
-            page_referrer: cleanReferrer(),
-            lang: window.currentLanguage || document.documentElement?.lang || 'fr'
-          });
-        }
-      }
       return;
     }
     loaded = true;
     window.dataLayer = window.dataLayer || [];
     window.gtag = window.gtag || function gtag() { window.dataLayer.push(arguments); };
     window.gtag('consent', 'default', {
+      analytics_storage: 'denied',
+      ad_storage: 'denied',
+      ad_user_data: 'denied',
+      ad_personalization: 'denied'
+    });
+    window.gtag('consent', 'update', {
       analytics_storage: 'granted',
       ad_storage: 'denied',
       ad_user_data: 'denied',
@@ -162,8 +152,8 @@
       anonymize_ip: true,
       allow_google_signals: false,
       allow_ad_personalization_signals: false,
-      ...(loc ? { page_location: loc } : {}),
-      ...(ref ? { page_referrer: ref } : {})
+      page_location: loc,
+      page_referrer: ref
     });
     if (!pageViewSent) {
       pageViewSent = true;
@@ -192,6 +182,7 @@
   }
 
   function grantConsent() {
+    sessionConsent = 'granted';
     try { localStorage.setItem(CONSENT_KEY, 'granted'); } catch { /* Storage unavailable */ }
     loadGtag();
     hideBanner();
@@ -199,6 +190,7 @@
   }
 
   function denyConsent() {
+    sessionConsent = 'denied';
     try { localStorage.setItem(CONSENT_KEY, 'denied'); } catch { /* Storage unavailable */ }
     if (measurementId) window[`ga-disable-${measurementId}`] = true;
     if (typeof window.gtag === 'function') {
@@ -212,6 +204,9 @@
     clearGaCookies();
     hideBanner();
     closePreferences();
+    // Removing a script node cannot stop Google's installed timers/listeners.
+    // Disable GA first, then tear down the document on withdrawal.
+    if (loaded && typeof location.reload === 'function') location.reload();
   }
 
   // ===== Accessible, Multilingual Consent Banner & Preferences Dialog =====
@@ -341,6 +336,7 @@
     const checkbox = document.createElement('input');
     checkbox.type = 'checkbox';
     checkbox.id = 'consent-analytics-toggle';
+    checkbox.setAttribute('aria-labelledby', 'consent-analytics-label');
     const slider = make('span', 'consent-slider');
     switchLabel.append(checkbox, slider);
     analyticsToggleEl = checkbox;
@@ -353,6 +349,7 @@
       makeRow('data-label-analytics', 'data-desc-analytics', switchLabel),
       makeRow('data-label-ads', 'data-desc-ads', offBadge)
     );
+    list.querySelector('[data-label-analytics]').id = 'consent-analytics-label';
 
     const footer = make('div', 'consent-dialog-actions');
     const saveBtn = make('button', 'consent-btn consent-btn-primary');
@@ -430,6 +427,13 @@
     if (typeof document.addEventListener === 'function') {
       document.addEventListener('keydown', e => {
         if (e.key === 'Escape' && dialogEl && !dialogEl.hidden) closePreferences();
+        if (e.key === 'Tab' && dialogEl && !dialogEl.hidden) {
+          const focusable = Array.from(dialogEl.querySelectorAll('button, input')).filter(el => !el.disabled);
+          const first = focusable[0];
+          const last = focusable.at(-1);
+          if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+          else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
       });
       document.addEventListener('languagechange', syncUiText);
     }
@@ -450,6 +454,26 @@
 
   // Strict Basic Consent Mode: only load gtag if a valid ID is configured AND explicit consent was already granted.
   if (measurementId && hasConsent()) loadGtag();
+  else {
+    if (measurementId) window[`ga-disable-${measurementId}`] = true;
+    clearGaCookies();
+  }
+  if (typeof window.addEventListener === 'function') {
+    window.addEventListener('storage', event => {
+      if (event.key !== CONSENT_KEY && event.key !== null) return;
+      sessionConsent = null;
+      if (!hasConsent()) {
+        if (measurementId) window[`ga-disable-${measurementId}`] = true;
+        clearGaCookies();
+        if (loaded && typeof location.reload === 'function') location.reload();
+        else if (getConsent() === 'pending') showBanner();
+        else hideBanner();
+      } else {
+        loadGtag();
+        hideBanner();
+      }
+    });
+  }
   if (typeof document.body !== 'undefined' && document.body) {
     initUi();
   } else if (typeof document.addEventListener === 'function') {

@@ -358,7 +358,8 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
   assert.equal(pending.appended[0].src, 'https://www.googletagmanager.com/gtag/js?id=G-BYGBPJVXG8');
   const calls = () => pending.sandbox.dataLayer.map(args => Array.from(args));
   const consentDefault = calls().find(c => c[0] === 'consent' && c[1] === 'default');
-  assert.equal(consentDefault[2].analytics_storage, 'granted');
+  assert.equal(consentDefault[2].analytics_storage, 'denied');
+  assert.equal(calls().find(c => c[0] === 'consent' && c[1] === 'update')[2].analytics_storage, 'granted');
   assert.equal(consentDefault[2].ad_storage, 'denied');
   assert.equal(consentDefault[2].ad_user_data, 'denied');
   assert.equal(consentDefault[2].ad_personalization, 'denied');
@@ -414,14 +415,14 @@ test('GA4 G-BYGBPJVXG8 enforces Basic Consent Mode, prevents duplicates, blocks 
 
 test('vercel.json configures permanent domain redirects without affecting preview deployments', () => {
   const vercel = JSON.parse(source('vercel.json'));
-  assert.equal(vercel.cleanUrls, true);
-  assert.equal(vercel.trailingSlash, false);
-  assert.ok(Array.isArray(vercel.redirects));
+  assert.equal(vercel.framework, null);
+  assert.equal(vercel.outputDirectory, 'dist');
+  assert.ok(Array.isArray(vercel.routes));
+  assert.deepEqual(vercel.routes.at(-1), { src: '/(.*)', dest: '/404.html', status: 404 });
+  assert.deepEqual(vercel.routes.at(-2), { handle: 'filesystem' });
   for (const host of ['stackovr.com', 'stackovr.vercel.app']) {
-    const rootRule = vercel.redirects.find(r => r.source === '/' && r.has?.some(h => h.type === 'host' && h.value === host));
-    const pathRule = vercel.redirects.find(r => r.source === '/:path*' && r.has?.some(h => h.type === 'host' && h.value === host));
-    assert.ok(rootRule && rootRule.permanent === true && rootRule.destination === 'https://www.stackovr.com/', `${host} root redirect`);
-    assert.ok(pathRule && pathRule.permanent === true && pathRule.destination === 'https://www.stackovr.com/:path*', `${host} wildcard redirect`);
+    const rule = vercel.routes.find(r => r.src === '/(.*)' && r.has?.some(h => h.type === 'host' && h.value === host));
+    assert.ok(rule && rule.status === 308 && rule.headers.Location === 'https://www.stackovr.com/$1', `${host} root and path redirect`);
   }
   const notFound = source('404.html');
   assert.ok(notFound.includes('content="noindex, follow"'), '404.html must be noindex, follow');

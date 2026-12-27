@@ -1,26 +1,36 @@
 # Stackova
 
-A complete, buildless, Arabic-first agency website using HTML, CSS and vanilla JavaScript. French and English are included. No framework, package installation, backend or analytics is required.
+A static agency website using HTML, CSS and vanilla JavaScript. The build pre-renders French (`/`), Arabic (`/ar`) and English (`/en`). GA4 is loaded only after explicit analytics consent.
 
 ## Open locally
 
-Open `index.html` directly, or run this optional Node.js preview server from this folder:
+Use Node.js 22 or later. From this folder (use `npm.cmd` if PowerShell blocks `npm.ps1`):
 
 ```sh
-node scripts/serve.mjs
+npm ci
+npm run build
+npm run lint
+npm run dev
 ```
 
-Then visit `http://127.0.0.1:4173`. Google Fonts requires an internet connection; local font fallbacks are provided.
+Then visit `http://localhost:3000`. The server serves the generated `dist/` folder; rebuild after source edits. Google Fonts requires an internet connection; local font fallbacks are provided. Opening HTML directly does not test HTTP routing or consent persistence correctly.
 
 ## Deploy
 
-The `index.html`, `css`, `js`, `assets` and `favicon.ico` files are the complete static site. A deployment ZIP is supplied next to this project folder.
+Production domain: `https://www.stackovr.com/`. Deployment requires the owner's explicit approval. Do not push to `main` or trigger Vercel as part of local validation.
 
-- **Vercel:** import the folder, choose **Other**, leave the build command empty and use `.` as the output directory. If importing the parent folder, set the root directory to `stackova`.
-- **Netlify:** drag the extracted deployment folder into Netlify Drop, or use this folder as the publish directory with no build command.
-- **GitHub Pages:** publish the contents of this folder from your chosen branch. All local URLs are relative and work under a repository subpath.
+- **Vercel:** use the repository root, the **Other** framework preset, `npm run build`, and `dist` as output. These values are pinned in `vercel.json`. Its ordered routes preserve domain redirects, clean language URLs, cache/security headers, and serve `404.html` with status **404** after filesystem lookup. Do not add an SPA fallback to `index.html`.
+- **Other static hosts:** publish `dist/` and configure the three language routes, canonical redirects, and a real HTTP 404 fallback explicitly. Root-relative assets require deployment at the domain root.
 
-No live deployment has been created. Once the final public domain is known, add a canonical URL and convert `og:image` and `twitter:image` to absolute public URLs.
+The local Express server mirrors the intended routes but does not certify Vercel's production settings. After an authorized preview deployment, repeat HTTP checks on Vercel before promoting it. Generated reports, screenshots and raw test traffic stay in the gitignored `validation/` folder.
+
+## SEO and GA4 validation
+
+Install test tools with `npm ci --prefix tools/screenshots`. With the local server running, execute `node scripts/validate-seo-ga4.mjs`. It opens real headless Chrome, exercises all nine widths in three languages, and writes screenshots and JSON evidence to `validation/`. The installed Chrome path is Windows-specific. The real Google tag is loaded after consent; collection requests are intercepted before delivery so QA does not pollute the production GA4 property.
+
+Set `QA_URL` to the actual HTTPS Preview URL to run the same browser tests against Vercel. Set `QA_OUTPUT` to a subfolder such as `validation/preview` to keep its evidence separate from local results. Virtual-host simulation runs only on localhost; the Preview is tested using its actual hostname. The tests also compare deployed canonical/hreflang, JSON-LD and the founder image with the validated source.
+
+For the configuration test, download the official [Vercel JSON schema](https://openapi.vercel.sh/vercel.json) and [Schema.org vocabulary](https://schema.org/version/latest/schemaorg-current-https.jsonld), then run `node scripts/validate-configuration.mjs <vercel-schema.json> <schemaorg-vocabulary.json>`. This validates route order, JSON-LD types/property domains, and preservation against baseline commit `5113a7dd581036a86ea69d66cdf214446d95d427` (overridable with `QA_BASELINE`). It does not replace a Vercel preview or Google's Rich Results Test.
 
 ## Content and behavior
 

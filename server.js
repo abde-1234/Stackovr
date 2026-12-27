@@ -4,7 +4,7 @@ const path = require('node:path');
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = '0.0.0.0';
-const rootDir = __dirname;
+const rootDir = path.join(__dirname, 'dist');
 
 app.disable('x-powered-by');
 
@@ -12,6 +12,20 @@ app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
+
+// Match production canonical redirects, including query strings.
+app.use((req, res, next) => {
+  if (['stackovr.com', 'stackovr.vercel.app'].includes(req.hostname)) {
+    return res.redirect(308, `https://www.stackovr.com${req.originalUrl}`);
+  }
+  const query = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+  if (/^\/(?:index(?:\.html)?)$/.test(req.path)) return res.redirect(308, '/' + query);
+  const lang = req.path.match(/^\/(ar|en)(?:\/index(?:\.html)?|\.html|\/)$/);
+  if (lang) return res.redirect(308, '/' + lang[1] + query);
+  if (req.path.length > 1 && req.path.endsWith('/')) return res.redirect(308, req.path.replace(/\/+$/, '') + query);
+  if (req.path === '/404' || req.path === '/404.html') return res.status(404).sendFile(path.join(rootDir, '404.html'));
   next();
 });
 

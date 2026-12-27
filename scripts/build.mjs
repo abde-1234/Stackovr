@@ -242,8 +242,12 @@ const buildJsonLd = (locale, dict) => {
       description: dict['meta.description'],
       telephone: `+${phone}`,
       parentOrganization: { '@id': orgId },
-      availableLanguage: ['French', 'Arabic', 'English'],
-      serviceType: serviceCatalog.map(s => s.name),
+      contactPoint: {
+        '@type': 'ContactPoint',
+        telephone: `+${phone}`,
+        contactType: 'sales',
+        availableLanguage: ['fr', 'ar', 'en']
+      },
       areaServed: serviceAreas
     },
     {
@@ -700,3 +704,12 @@ Sitemap: ${SITE_URL}/sitemap.xml
 `;
 fs.writeFileSync(path.join(root, 'robots.txt'), robotsTxt);
 console.log('Built robots.txt');
+
+// Publish only public website files; server.js and development tools are not assets.
+// Pinning a static output also prevents an inferred SPA/Express framework fallback.
+const output = path.join(root, 'dist');
+fs.mkdirSync(output, { recursive: true });
+for (const entry of ['index.html', '404.html', 'ar', 'en', 'assets', 'public', 'css', 'js', 'favicon.ico', 'robots.txt', 'sitemap.xml']) {
+  fs.cpSync(path.join(root, entry), path.join(output, entry), { recursive: true });
+}
+console.log('Built dist/ (public static files only)');
