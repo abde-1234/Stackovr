@@ -100,16 +100,29 @@
       panel.classList.toggle('is-open',expanded);
     });
   }));
-  const updateScroll=()=>{
-    document.querySelector('.site-header').classList.toggle('is-scrolled',scrollY>20);
-    let active='home';
-    for(const id of ['home','services','why-us','portfolio','process','faq','contact']){const el=document.getElementById(id);if(el&&el.getBoundingClientRect().top<=160) active=id;}
-    navigation.querySelectorAll('a').forEach(a=>{if(a.hash==='#'+active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');});
+  const header = document.querySelector('.site-header');
+  const sections = ['home','services','why-us','portfolio','process','faq','contact']
+    .map(id => document.getElementById(id)).filter(Boolean);
+  let currentSection;
+  const updateScroll = () => {
+    let active = 'home';
+    for (const section of sections) {
+      if (section.getBoundingClientRect().top <= 160) active = section.id;
+    }
+    header.classList.toggle('is-scrolled', scrollY > 20);
+    if (active === currentSection) return;
+    currentSection = active;
+    navigation.querySelectorAll('a').forEach(a => {
+      if (a.hash === '#' + active) a.setAttribute('aria-current','location');
+      else a.removeAttribute('aria-current');
+    });
   };
   let ticking=false; window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(()=>{updateScroll();ticking=false;});ticking=true;}},{passive:true}); updateScroll();
   if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
     const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}}),{threshold:0.08});
-    document.querySelectorAll('.reveal').forEach(el=>{el.classList.add('will-reveal');observer.observe(el);});
+    // Don't hide and repaint content already visible before deferred JS ran.
+    const belowFold = [...document.querySelectorAll('.reveal')].filter(el => el.getBoundingClientRect().top >= innerHeight);
+    belowFold.forEach(el => { el.classList.add('will-reveal'); observer.observe(el); });
   }
   document.getElementById('year').textContent=new Date().getFullYear();
 })();

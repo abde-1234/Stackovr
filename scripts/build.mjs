@@ -27,8 +27,8 @@ const uniqueProjectsCount = new Set(projects.map(p => p.url)).size;
 const testimonials = JSON.parse(fs.readFileSync(path.join(root, 'assets/testimonials.json'), 'utf8'));
 const techIcons = JSON.parse(fs.readFileSync(path.join(root, 'assets/tech-icons.json'), 'utf8'));
 
-// Bundle and safely minify the 5 source CSS files in exact cascade order (5 render-blocking requests -> 1).
-const cssFiles = ['style.css', 'responsive.css', 'portfolio.css', 'testimonials.css', 'animations.css'];
+// Bundle and safely minify source CSS in cascade order with a single blocking request.
+const cssFiles = ['fonts.css', 'style.css', 'responsive.css', 'portfolio.css', 'testimonials.css', 'animations.css'];
 const minifyCss = css => css
   .replace(/\/\*[\s\S]*?\*\//g, '')
   .replace(/\s+/g, ' ')
@@ -109,7 +109,7 @@ const LOCALES = [
     ogLocale: 'fr_MA',
     ogAlternates: ['ar_MA', 'en_US'],
     inLanguage: 'fr-MA',
-    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'
+    preloadFont: '/assets/fonts/plusjakartasans-latin-153fc85b70.woff2'
   },
   {
     code: 'ar',
@@ -120,7 +120,7 @@ const LOCALES = [
     ogLocale: 'ar_MA',
     ogAlternates: ['fr_MA', 'en_US'],
     inLanguage: 'ar-MA',
-    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800;900&family=Plus+Jakarta+Sans:wght@700;800&family=Tajawal:wght@500;700;800&display=swap'
+    preloadFont: '/assets/fonts/cairo-arabic-748022f50c.woff2'
   },
   {
     code: 'en',
@@ -131,7 +131,7 @@ const LOCALES = [
     ogLocale: 'en_US',
     ogAlternates: ['fr_MA', 'ar_MA'],
     inLanguage: 'en',
-    fontsUrl: 'https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap'
+    preloadFont: '/assets/fonts/plusjakartasans-latin-153fc85b70.woff2'
   }
 ];
 
@@ -139,7 +139,8 @@ const renderTechTile = (tech, duplicate = false) => {
   const isJs = tech.id === 'javascript';
   const tileStyle = isJs ? 'background:#F7DF1E;border-color:#e5ce16;' : '';
   const svgFill = isJs ? '#181717' : tech.color;
-  return `<div class="tech-tile"${duplicate ? ' aria-hidden="true"' : ''} style="${tileStyle}"><svg class="tech-logo" viewBox="0 0 24 24" aria-hidden="true" fill="${svgFill}"><path d="${tech.path}"/></svg><span>${tech.label}</span></div>`;
+  const shape = duplicate ? `<use href="#tech-${tech.id}"/>` : `<path id="tech-${tech.id}" d="${tech.path}"/>`;
+  return `<div class="tech-tile"${duplicate ? ' aria-hidden="true"' : ''} style="${tileStyle}"><svg class="tech-logo" viewBox="0 0 24 24" aria-hidden="true" fill="${svgFill}">${shape}</svg><span>${tech.label}</span></div>`;
 };
 
 const renderCodAiPreview = (project, variant = 'card') => {
@@ -374,7 +375,7 @@ const renderPage = locale => {
       : '';
     const media = isCodAi
       ? `<div class="cf-media is-cod-ai">${renderCodAiPreview(project, 'slide')}<div class="cf-scrim is-soft" aria-hidden="true"></div>${featuredBadge}</div>`
-      : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" loading="${index < 3 || index === projects.length - 1 ? 'eager' : 'lazy'}" fetchpriority="low" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
+      : `<div class="cf-media ${missing ? 'is-placeholder' : ''}"><img data-src="${image}" width="${project.imageWidth || 1440}" height="${project.imageHeight || 900}" fetchpriority="low" decoding="async" alt="${missing ? '' : escapeHtml(dict[altKey])}" ${missing ? '' : 'data-i18n-alt="' + altKey + '"'} draggable="false"><div class="cf-scrim" aria-hidden="true"></div>${featuredBadge}</div>`;
     return `<div class="cf-slide${isFeatured ? ' is-featured' : ''}" data-cf-index="${index}" data-project-id="${project.id}"><div class="cf-card">${media}<div class="cf-overlay">${t(project.category, 'span', 'class="cf-category"')}<h3 class="cf-title">${heading}</h3><a class="cf-cta" href="${project.url}" target="_blank" rel="noopener noreferrer">${t('portfolio.view')} ${icon('external')}</a></div></div></div>`;
   };
 
@@ -415,7 +416,7 @@ const renderPage = locale => {
     const author = item.authorKey ? t(item.authorKey, 'div', 'class="testimonial-name"') : `<div class="testimonial-name">${item.author}</div>`;
     const quote = item.quoteKey ? t(item.quoteKey, 'p', 'class="testimonial-quote"') : `<p class="testimonial-quote">${item.quote}</p>`;
     const audio = item.audio
-      ? `<div class="testimonial-audio-wrap" data-audio-player><div class="testimonial-audio-header"><span class="testimonial-audio-pill">${icon('whatsapp')}${t('testimonials.audio.badge')}</span></div><audio class="testimonial-audio-element" controls preload="metadata" src="${absPath(item.audio)}" data-i18n-aria="testimonials.audio.label" aria-label="${escapeHtml(dict['testimonials.audio.label'])}"></audio></div>`
+      ? `<div class="testimonial-audio-wrap" data-audio-player><div class="testimonial-audio-header"><span class="testimonial-audio-pill">${icon('whatsapp')}${t('testimonials.audio.badge')}</span></div><audio class="testimonial-audio-element" controls preload="none" src="${absPath(item.audio)}" data-i18n-aria="testimonials.audio.label" aria-label="${escapeHtml(dict['testimonials.audio.label'])}"></audio></div>`
       : '';
     return `<article class="testimonial-card${isDemo ? ' is-placeholder' : ''}" data-testimonial="${item.id}" data-demo="${String(isDemo)}"><div class="testimonial-top">${badge}${icon('quote', 'testimonial-quote-icon')}</div>${quote}${audio}${renderStars(rating, isDemo, isDemo ? 'testimonials.starsLabel' : '', starsLabel)}<div class="testimonial-footer"><div class="testimonial-avatar">${avatar}</div><div class="testimonial-author-info">${author}<div class="testimonial-meta">${t(item.categoryKey, 'span', 'class="testimonial-category"')}</div></div></div></article>`;
   };
@@ -443,7 +444,7 @@ const renderPage = locale => {
     .join('');
 
   const html = `<!doctype html>
-<html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><meta name="robots" content="index, follow, max-image-preview:large"><title>${escapeHtml(dict['meta.title'])}</title><meta name="description" content="${escapeHtml(dict['meta.description'])}">${verificationMeta}${gaMeta}<link rel="canonical" href="${canonical}">${hreflangLinks}<meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${locale.ogLocale}">${ogAlternates}<meta property="og:title" content="${escapeHtml(dict['meta.title'])}"><meta property="og:description" content="${escapeHtml(dict['meta.description'])}"><meta property="og:image" content="${ogImageUrl}"><meta property="og:image:secure_url" content="${ogImageUrl}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(dict['meta.title'])}"><meta name="twitter:description" content="${escapeHtml(dict['meta.description'])}"><meta name="twitter:image" content="${ogImageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/assets/images/stackova-icon.png"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="preload" as="style" href="${locale.fontsUrl}" onload="this.onload=null;this.rel='stylesheet'"><noscript><link rel="stylesheet" href="${locale.fontsUrl}"></noscript><link rel="preload" as="image" href="/assets/images/founder.png" fetchpriority="high"><link rel="stylesheet" href="/css/bundle.min.css"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="/js/translations.js" defer></script><script src="/js/config.js" defer></script><script src="/js/analytics.js" defer></script><script src="/js/main.js" defer></script><script src="/js/portfolio.js" defer></script><script src="/js/testimonials.js" defer></script><script src="/js/contact.js" defer></script><script type="application/ld+json">${buildJsonLd(locale, dict)}</script></head>
+<html lang="${locale.code}" dir="${locale.dir}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0066FF"><meta name="robots" content="index, follow, max-image-preview:large"><title>${escapeHtml(dict['meta.title'])}</title><meta name="description" content="${escapeHtml(dict['meta.description'])}">${verificationMeta}${gaMeta}<link rel="canonical" href="${canonical}">${hreflangLinks}<meta property="og:type" content="website"><meta property="og:site_name" content="Stackova"><meta property="og:url" content="${canonical}"><meta property="og:locale" content="${locale.ogLocale}">${ogAlternates}<meta property="og:title" content="${escapeHtml(dict['meta.title'])}"><meta property="og:description" content="${escapeHtml(dict['meta.description'])}"><meta property="og:image" content="${ogImageUrl}"><meta property="og:image:secure_url" content="${ogImageUrl}"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${escapeHtml(dict['meta.title'])}"><meta name="twitter:description" content="${escapeHtml(dict['meta.description'])}"><meta name="twitter:image" content="${ogImageUrl}"><meta name="twitter:image:alt" content="${escapeHtml(dict['seo.ogAlt'])}"><link rel="icon" href="/favicon.ico"><link rel="apple-touch-icon" href="/assets/images/stackova-icon.png"><link rel="stylesheet" href="/css/bundle.min.css"><link rel="preload" as="font" type="font/woff2" href="${locale.preloadFont}" crossorigin><link rel="preload" as="image" href="/assets/images/founder.png" fetchpriority="high"><script>window.STACKOVA_PROJECTS = ${JSON.stringify(projects).replace(/</g, '\\u003c')};</script><script src="/js/translations.js" defer></script><script src="/js/config.js" defer></script><script src="/js/analytics.js" defer></script><script src="/js/main.js" defer></script><script src="/js/portfolio.js" defer fetchpriority="low"></script><script src="/js/testimonials.js" defer fetchpriority="low"></script><script src="/js/contact.js" defer fetchpriority="low"></script><script type="application/ld+json">${buildJsonLd(locale, dict)}</script></head>
 <body>${t('skip', 'a', 'class="skip-link" href="#main"')}<svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>${Object.entries(symbols).map(([name, body]) => `<symbol id="i-${name}" viewBox="0 0 24 24">${body}</symbol>`).join('')}</defs></svg>
 
 <header class="site-header"><div class="container header-inner"><a class="brand-link" href="#home" aria-label="Stackova">${brand(true)}</a><nav id="navigation" class="navigation" aria-label="${escapeHtml(dict['nav.label'])}" data-i18n-aria="nav.label">${nav()}</nav><div class="header-actions"><div class="language-switch" role="group" data-i18n-aria="languages" aria-label="${escapeHtml(dict.languages)}">${langSwitch}</div><button class="menu-button icon-button" type="button" aria-controls="navigation" aria-expanded="false" data-i18n-aria="nav.menu" aria-label="${escapeHtml(dict['nav.menu'])}">${icon('menu')}</button></div></div></header>

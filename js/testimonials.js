@@ -238,6 +238,14 @@
   }
 
   const audioElements = Array.from(section.querySelectorAll('.testimonial-audio-element'));
+  if ('IntersectionObserver' in window) {
+    const prepareAudio = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      prepareAudio.disconnect();
+      audioElements.forEach(audio => { audio.preload = 'metadata'; });
+    }, { rootMargin: '400px 0px' });
+    prepareAudio.observe(section);
+  }
   const playerUpdaters = [];
   const PLAY_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="6 3 20 12 6 21 6 3"/></svg>';
   const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/></svg>';

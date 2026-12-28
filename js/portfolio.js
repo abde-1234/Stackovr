@@ -27,6 +27,8 @@
   if (active < 0) active = 0;
 
   let autoplayTimer = null;
+  let nearStage = !('IntersectionObserver' in window);
+  let onScreen = nearStage;
   let isInteracting = false;
   let pointerStartX = null;
   let pointerDeltaX = 0;
@@ -50,6 +52,15 @@
     slides.forEach((slide, idx) => {
       const diff = shortestOffset(idx, active, total);
       const abs = Math.abs(diff);
+      // Two neighbours are visible on each side, one more is next in line.
+      slide.classList.toggle('is-near', abs <= 3);
+      if (nearStage && abs <= 3) {
+        const image = slide.querySelector('img[data-src]');
+        if (image) {
+          image.src = image.dataset.src;
+          image.removeAttribute('data-src');
+        }
+      }
 
       slide.classList.toggle('is-active', diff === 0);
       slide.classList.toggle('is-visible', abs <= 2);
@@ -115,7 +126,7 @@
 
   function startAutoplay() {
     stopAutoplay();
-    if (reducedMotion || isInteracting || total <= 1) return;
+    if (!onScreen || document.hidden || reducedMotion || isInteracting || total <= 1) return;
     autoplayTimer = setInterval(() => step(1), 4000);
   }
 
@@ -234,7 +245,24 @@
     else startAutoplay();
   });
 
-  window.addEventListener('resize', layoutSlides, { passive: true });
+  if (stage && 'IntersectionObserver' in window) {
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      nearStage = true;
+      preload.disconnect();
+      layoutSlides();
+    }, { rootMargin: '150px 0px' });
+    preload.observe(stage);
+    new IntersectionObserver(([entry]) => {
+      onScreen = entry.isIntersecting;
+      startAutoplay();
+    }).observe(stage);
+  }
+  let resizeFrame;
+  window.addEventListener('resize', () => {
+    cancelAnimationFrame(resizeFrame);
+    resizeFrame = requestAnimationFrame(layoutSlides);
+  }, { passive: true });
   layoutSlides();
   startAutoplay();
 
@@ -378,6 +406,6 @@
       }
     };
     image.addEventListener('error', showPlaceholder, { once: true });
-    if (image.complete && image.naturalWidth === 0) showPlaceholder();
+    if (!image.hasAttribute('data-src') && image.complete && image.naturalWidth === 0) showPlaceholder();
   });
 })();

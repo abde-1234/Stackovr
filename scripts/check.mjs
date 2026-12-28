@@ -142,7 +142,10 @@ test('All 3 pre-rendered language pages have unique IDs, resolved local assets, 
     assert.ok(html.includes('<meta name="robots" content="index, follow, max-image-preview:large">'), `${page.file}: meta robots`);
     assert.ok(html.includes('<link rel="stylesheet" href="/css/bundle.min.css">'), `${page.file}: minified CSS bundle`);
     assert.ok(html.includes('<link rel="apple-touch-icon" href="/assets/images/stackova-icon.png">'), `${page.file}: apple-touch-icon`);
-    assert.ok(html.includes('rel="preload" as="style"'), `${page.file}: non-blocking Google Fonts`);
+    assert.match(html, /rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/[^"]+" crossorigin/);
+    assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/);
+    assert.equal([...html.matchAll(/<audio [^>]*preload="none"/g)].length, 3);
+    assert.equal([...html.matchAll(/<img data-src="[^"]+"[^>]*fetchpriority="low"/g)].length, 23);
     assert.ok(!ldMatch[1].includes('AggregateRating'), 'Must not include fabricated AggregateRating');
     assert.ok(!ldMatch[1].includes('streetAddress'), 'Must not include fabricated street address');
     assert.ok(!ldMatch[1].includes('priceRange'), 'Must not include fabricated priceRange');
