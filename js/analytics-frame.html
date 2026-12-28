@@ -3,5 +3,6 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
 <title>Analytics</title>
-<!-- Keep the empty viewport below the automatic 90% scroll threshold. -->
-<style>body { margin: 0; height: 200vh; }</style>
+<!-- Native scrollbars can collapse a tiny viewport. Keep this inert document
+     well below 90% even at fractional device scales and prevent any scrolling. -->
+<style>html { overflow: clip; } body { margin: 0; height: max(512px, 200vh); }</style>

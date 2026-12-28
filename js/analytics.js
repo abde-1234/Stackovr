@@ -12,6 +12,8 @@
   if (window.STACKOVA_ANALYTICS) return;
   let tagFrame = null;
   let tagWindow = null;
+  let scrollController;
+  let scrollSent = false;
   const pendingEvents = [];
   let sessionConsent = null;
 
@@ -115,6 +117,42 @@
     } catch { /* Cookie API unavailable */ }
   }
 
+  // Enhanced measurement observes the isolated frame, never the page the visitor reads.
+  // Require recent downward input and an actual crossing on the top document.
+  function observeScroll() {
+    if (scrollSent || !document.scrollingElement || typeof window.addEventListener !== 'function') return;
+    const root = document.scrollingElement;
+    scrollController = new AbortController();
+    const options = { passive: true, signal: scrollController.signal };
+    let previous = root.scrollTop;
+    let intentUntil = 0;
+    function intent(event) {
+      if (!event.isTrusted || event.ctrlKey || event.metaKey) return;
+      if (event.type === 'wheel' && event.deltaY <= 0) return;
+      if (event.type === 'keydown' && (event.shiftKey ||
+          !['ArrowDown', 'PageDown', 'End', ' '].includes(event.key) ||
+          event.target.closest?.('input, textarea, select, [contenteditable]'))) return;
+      if (event.type === 'pointerdown' && event.clientX >= root.clientLeft &&
+          event.clientX < root.clientLeft + root.clientWidth) return;
+      intentUntil = performance.now() + 1500;
+    }
+    for (const type of ['wheel', 'touchmove', 'keydown', 'pointerdown']) {
+      window.addEventListener(type, intent, options);
+    }
+    window.addEventListener('scroll', () => {
+      const top = root.scrollTop;
+      const threshold = root.scrollHeight * 0.9 - root.clientHeight;
+      const crossed = previous < threshold && top >= threshold && top > 0;
+      previous = top;
+      if (!crossed || performance.now() > intentUntil || !hasConsent() || scrollSent) return;
+      scrollSent = true;
+      scrollController.abort();
+      const event = ['scroll', { percent_scrolled: 90 }];
+      if (tagWindow) tagWindow.gtag('event', ...event);
+      else pendingEvents.push(event);
+    }, options);
+  }
+
   function loadGtag() {
     if (!measurementId || !hasConsent() || tagFrame) return;
     const loc = cleanLocation();
@@ -125,7 +163,7 @@
     frame.id = 'stackova-analytics';
     frame.setAttribute('aria-hidden', 'true');
     frame.tabIndex = -1;
-    frame.style.cssText = 'position:fixed;inset:0;width:1px;height:1px;border:0;visibility:hidden;pointer-events:none';
+    frame.style.cssText = 'position:fixed;inset:0;width:128px;height:128px;border:0;visibility:hidden;pointer-events:none';
     frame.title = 'Analytics';
     frame.referrerPolicy = 'no-referrer';
     tagFrame = frame;
@@ -134,6 +172,7 @@
       if (frame === tagFrame && !tagWindow && hasConsent()) initializeTag(frame, loc);
     };
     document.body.append(frame);
+    observeScroll();
   }
 
   function initializeTag(frame, loc) {
@@ -199,6 +238,7 @@
   }
 
   function disableAnalytics() {
+    scrollController?.abort();
     try { sessionStorage.removeItem(LANGUAGE_KEY); } catch { /* Storage unavailable. */ }
     if (tagWindow) {
       tagWindow['ga-disable-' + measurementId] = true;
