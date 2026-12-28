@@ -152,10 +152,12 @@
 
   let currentIndex = 0;
 
+  const mobile = matchMedia('(max-width: 767px)');
+  const tablet = matchMedia('(max-width: 1024px)');
   function getCardsPerView() {
     let view = 3;
-    if (window.innerWidth <= 767) view = 1;
-    else if (window.innerWidth <= 1024) view = 2;
+    if (mobile.matches) view = 1;
+    else if (tablet.matches) view = 2;
     return Math.min(cards.length || 1, view);
   }
 
@@ -191,11 +193,13 @@
     if (currentIndex > maxIndex) currentIndex = maxIndex;
     if (currentIndex < 0) currentIndex = 0;
 
-    const firstCard = cards[0];
-    const gap = parseFloat(getComputedStyle(track).gap) || 0;
-    const step = firstCard.getBoundingClientRect().width + gap;
-    const isRtl = document.documentElement.dir === 'rtl';
-    const offset = (isRtl ? 1 : -1) * currentIndex * step;
+    let offset = 0;
+    if (currentIndex !== 0) {
+      const gap = parseFloat(getComputedStyle(track).gap) || 0;
+      const step = cards[0].getBoundingClientRect().width + gap;
+      const isRtl = document.documentElement.dir === 'rtl';
+      offset = (isRtl ? 1 : -1) * currentIndex * step;
+    }
     track.style.transform = `translate3d(${offset}px, 0, 0)`;
 
     if (prevBtn) prevBtn.disabled = currentIndex === 0;

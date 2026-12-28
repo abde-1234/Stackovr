@@ -42,8 +42,12 @@
   }
 
   function layoutSlides() {
-    if (!stage || total === 0) return;
+    if (!stage || total === 0 || !nearStage) return;
     const width = stage.clientWidth || 390;
+    const dot = dots[active];
+    const dotLeft = dotsWrap && dot
+      ? dot.offsetLeft - dotsWrap.clientWidth / 2 + dot.clientWidth / 2
+      : null;
     const isMobile = width < 768;
     const isTablet = width >= 768 && width < 1024;
     const stepX = isMobile ? Math.round(width * 0.43) : isTablet ? 245 : 285;
@@ -100,15 +104,14 @@
       counterEl.textContent = `${active + 1} / ${total}`;
     }
 
-    if (dotsWrap && dots[active]) {
-      const targetDot = dots[active];
-      const left = targetDot.offsetLeft - dotsWrap.clientWidth / 2 + targetDot.clientWidth / 2;
-      dotsWrap.scrollTo({ left: Math.max(0, left), behavior: reducedMotion ? 'auto' : 'smooth' });
+    if (dotLeft !== null) {
+      dotsWrap.scrollTo({ left: Math.max(0, dotLeft), behavior: reducedMotion ? 'auto' : 'smooth' });
     }
   }
 
   function goToSlide(index) {
     if (total === 0) return;
+    nearStage = true;
     active = ((index % total) + total) % total;
     layoutSlides();
   }
@@ -251,7 +254,7 @@
       nearStage = true;
       preload.disconnect();
       layoutSlides();
-    }, { rootMargin: '150px 0px' });
+    }, { rootMargin: '250px 0px' });
     preload.observe(stage);
     new IntersectionObserver(([entry]) => {
       onScreen = entry.isIntersecting;

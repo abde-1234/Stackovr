@@ -140,7 +140,16 @@ test('All 3 pre-rendered language pages have unique IDs, resolved local assets, 
     const faqPage = ld['@graph'].find(item => item['@type'] === 'FAQPage');
     assert.equal(faqPage.mainEntity.length, 4);
     assert.ok(html.includes('<meta name="robots" content="index, follow, max-image-preview:large">'), `${page.file}: meta robots`);
-    assert.ok(html.includes('<link rel="stylesheet" href="/css/bundle.min.css">'), `${page.file}: minified CSS bundle`);
+    const sheet = '<link rel="stylesheet" href="/css/sections.min.css">';
+    assert.ok(html.includes('<style>') && html.indexOf('<style>') < html.indexOf('</head>'));
+    assert.ok(html.indexOf(sheet) > html.indexOf('id="services"') && html.indexOf(sheet) < html.indexOf('id="portfolio"'));
+    const preload = html.match(/imagesrcset="([^"]+)" imagesizes="([^"]+)"/);
+    assert.ok(preload && html.includes(`<source type="image/webp" srcset="${preload[1]}" sizes="${preload[2]}">`));
+    for (const candidate of preload[1].split(', ')) {
+      const [url, width] = candidate.split(' ');
+      assert.match(width, /^(480|720)w$/);
+      assert.ok(fs.existsSync(path.join(root, url)));
+    }
     assert.ok(html.includes('<link rel="apple-touch-icon" href="/assets/images/stackova-icon.png">'), `${page.file}: apple-touch-icon`);
     assert.match(html, /rel="preload" as="font" type="font\/woff2" href="\/assets\/fonts\/[^"]+" crossorigin/);
     assert.doesNotMatch(html, /fonts\.(googleapis|gstatic)\.com/);

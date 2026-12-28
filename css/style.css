@@ -619,6 +619,10 @@ html[lang="ar"] .hero-description {
   transform: rotate(12deg);
 }
 
+.portrait-source {
+  display: contents;
+}
+
 .founder {
   position: relative;
   z-index: 1;

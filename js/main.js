@@ -106,8 +106,10 @@
   let currentSection;
   const updateScroll = () => {
     let active = 'home';
-    for (const section of sections) {
-      if (section.getBoundingClientRect().top <= 160) active = section.id;
+    if (scrollY > 0) {
+      for (const section of sections) {
+        if (section.getBoundingClientRect().top <= 160) active = section.id;
+      }
     }
     header.classList.toggle('is-scrolled', scrollY > 20);
     if (active === currentSection) return;
@@ -117,12 +119,35 @@
       else a.removeAttribute('aria-current');
     });
   };
-  let ticking=false; window.addEventListener('scroll',()=>{if(!ticking){requestAnimationFrame(()=>{updateScroll();ticking=false;});ticking=true;}},{passive:true}); updateScroll();
-  if('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches){
-    const observer=new IntersectionObserver(entries=>entries.forEach(entry=>{if(entry.isIntersecting){entry.target.classList.add('is-visible');observer.unobserve(entry.target);}}),{threshold:0.08});
-    // Don't hide and repaint content already visible before deferred JS ran.
-    const belowFold = [...document.querySelectorAll('.reveal')].filter(el => el.getBoundingClientRect().top >= innerHeight);
-    belowFold.forEach(el => { el.classList.add('will-reveal'); observer.observe(el); });
+  let ticking = false;
+  function scheduleScrollUpdate() {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(() => {
+      ticking = false;
+      updateScroll();
+    });
+  }
+  window.addEventListener('scroll', scheduleScrollUpdate, { passive: true });
+  window.addEventListener('pageshow', scheduleScrollUpdate);
+  navigation.querySelector('a[href="#home"]')?.setAttribute('aria-current', 'location');
+  if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    // Use the browser's first intersection snapshot instead of forcing a layout.
+    const observer = new IntersectionObserver(entries => {
+      for (const { target, isIntersecting, boundingClientRect } of entries) {
+        if (isIntersecting || boundingClientRect.bottom <= 0) {
+          if (target.classList.contains('will-reveal')) target.classList.add('is-visible');
+          observer.unobserve(target);
+        } else {
+          target.classList.add('will-reveal');
+        }
+      }
+    }, { threshold: 0.08 });
+    document.querySelectorAll('.reveal').forEach(el => observer.observe(el));
+    const motion = new IntersectionObserver(entries => {
+      for (const entry of entries) entry.target.classList.toggle('motion-paused', !entry.isIntersecting);
+    });
+    document.querySelectorAll('.hero-visual, .tech-marquee').forEach(el => motion.observe(el));
   }
   document.getElementById('year').textContent=new Date().getFullYear();
 })();
